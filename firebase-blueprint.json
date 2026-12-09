@@ -1,0 +1,245 @@
+{
+  "entities": {
+    "BirthdayBook": {
+      "title": "BirthdayBook",
+      "description": "A customizable Snoopy-inspired birthday keepsake edition owned by a creator and optionally shared as a gift.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the creator who owns this birthday edition."
+        },
+        "honoreeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Name of the person whose birthday is being celebrated."
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Main Sunday-supplement front-page birthday headline."
+        },
+        "subheadline": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 280,
+          "description": "Editorial intro note from the host or friends."
+        },
+        "birthdayDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Formatted celebration date string."
+        },
+        "editionTheme": {
+          "type": "string",
+          "enum": ["doghouse-red", "typewriter", "flying-ace", "party-suppertime"],
+          "description": "Selected front-page comic illustration theme."
+        },
+        "isPublicGift": {
+          "type": "boolean",
+          "description": "Whether anyone with the direct gift link can view this birthday keepsake."
+        },
+        "allowGuestWishes": {
+          "type": "boolean",
+          "description": "Whether signed-in visitors with the gift link can add birthday notes and attachments."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the birthday book was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "honoreeName",
+        "headline",
+        "subheadline",
+        "birthdayDate",
+        "editionTheme",
+        "isPublicGift",
+        "allowGuestWishes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BirthdayNote": {
+      "title": "BirthdayNote",
+      "description": "An interactive birthday letter, memory, comic caption, or toast saved inside a birthday edition.",
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent BirthdayBook document ID."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the note author."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name or signature of the writer."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short title or comic strip caption."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 15000,
+          "description": "Written birthday message or story."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["letter", "memory", "comic", "toast"],
+          "description": "Type of keepsake entry."
+        },
+        "stamp": {
+          "type": "string",
+          "enum": ["doghouse", "typewriter", "flying-ace", "suppertime"],
+          "description": "Snoopy-inspired comic stamp artwork paired with the note."
+        },
+        "isPinned": {
+          "type": "boolean",
+          "description": "Whether the note is pinned to the front page."
+        },
+        "attachmentCount": {
+          "type": "integer",
+          "description": "Count of saved attachments on this note (0 to 6)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "bookId",
+        "authorId",
+        "authorName",
+        "title",
+        "body",
+        "category",
+        "stamp",
+        "isPinned",
+        "attachmentCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NoteAttachment": {
+      "title": "NoteAttachment",
+      "description": "A photo, hand-drawn doodle sketch, small file, or keepsake link attached to a birthday note.",
+      "type": "object",
+      "properties": {
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "noteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["image", "doodle", "file", "link"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "sizeBytes": {
+          "type": "integer"
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 380000
+        },
+        "externalUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "bookId",
+        "noteId",
+        "authorId",
+        "kind",
+        "name",
+        "mimeType",
+        "sizeBytes",
+        "dataUrl",
+        "externalUrl",
+        "caption",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/BirthdayBook" },
+      "description": "Top-level birthday keepsake editions."
+    },
+    "/books/{bookId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/BirthdayNote" },
+      "description": "Birthday wishes, letters, comic captions, and memories inside a book."
+    },
+    "/books/{bookId}/notes/{noteId}/attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/NoteAttachment" },
+      "description": "Persisted photo, doodle, file, or link attachments for a birthday note."
+    }
+  }
+}

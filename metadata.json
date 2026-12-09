@@ -1,0 +1,6 @@
+{
+  "name": "The Beagle Post — Birthday Keepsake",
+  "description": "An interactive Snoopy-inspired Sunday comics birthday keepsake journal where you can write, save, sketch, and attach birthday memories.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

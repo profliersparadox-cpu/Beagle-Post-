@@ -1,0 +1,274 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function bookPath(bookId) {
+      return /databases/$(database)/documents/books/$(bookId);
+    }
+
+    function notePath(bookId, noteId) {
+      return /databases/$(database)/documents/books/$(bookId)/notes/$(noteId);
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidBook(data) {
+      return data.keys().hasAll([
+        'ownerId', 'honoreeName', 'headline', 'subheadline',
+        'birthdayDate', 'editionTheme', 'isPublicGift', 'allowGuestWishes',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'honoreeName', 'headline', 'subheadline',
+        'birthdayDate', 'editionTheme', 'isPublicGift', 'allowGuestWishes',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.honoreeName is string && data.honoreeName.size() >= 1 && data.honoreeName.size() <= 80 &&
+      data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 140 &&
+      data.subheadline is string && data.subheadline.size() <= 280 &&
+      data.birthdayDate is string && data.birthdayDate.size() >= 1 && data.birthdayDate.size() <= 40 &&
+      data.editionTheme in ['doghouse-red', 'typewriter', 'flying-ace', 'party-suppertime'] &&
+      data.isPublicGift is bool &&
+      data.allowGuestWishes is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, bookId) {
+      return data.keys().hasAll([
+        'bookId', 'authorId', 'authorName', 'title', 'body',
+        'category', 'stamp', 'isPinned', 'attachmentCount',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'bookId', 'authorId', 'authorName', 'title', 'body',
+        'category', 'stamp', 'isPinned', 'attachmentCount',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.bookId) &&
+      data.bookId == bookId &&
+      isValidId(data.authorId) &&
+      data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+      data.body is string && data.body.size() >= 1 && data.body.size() <= 15000 &&
+      data.category in ['letter', 'memory', 'comic', 'toast'] &&
+      data.stamp in ['doghouse', 'typewriter', 'flying-ace', 'suppertime'] &&
+      data.isPinned is bool &&
+      data.attachmentCount is int && data.attachmentCount >= 0 && data.attachmentCount <= 6 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAttachment(data, bookId, noteId) {
+      return data.keys().hasAll([
+        'bookId', 'noteId', 'authorId', 'kind', 'name',
+        'mimeType', 'sizeBytes', 'dataUrl', 'externalUrl', 'caption', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'bookId', 'noteId', 'authorId', 'kind', 'name',
+        'mimeType', 'sizeBytes', 'dataUrl', 'externalUrl', 'caption', 'createdAt'
+      ]) &&
+      isValidId(data.bookId) &&
+      data.bookId == bookId &&
+      isValidId(data.noteId) &&
+      data.noteId == noteId &&
+      isValidId(data.authorId) &&
+      data.kind in ['image', 'doodle', 'file', 'link'] &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+      data.mimeType is string && data.mimeType.size() <= 100 &&
+      data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 350000 &&
+      data.dataUrl is string && data.dataUrl.size() <= 380000 &&
+      data.externalUrl is string && data.externalUrl.size() <= 500 &&
+      data.caption is string && data.caption.size() <= 200 &&
+      data.createdAt is timestamp &&
+      (
+        (data.kind in ['image', 'doodle'] &&
+         data.externalUrl == '' &&
+         data.dataUrl.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$')) ||
+        (data.kind == 'file' &&
+         data.externalUrl == '' &&
+         data.dataUrl.matches('^data:(application/pdf|application/octet-stream|text/plain|audio/mpeg|audio/wav|audio/ogg|audio/mp4|audio/x-m4a|audio/webm);base64,[a-zA-Z0-9+/=]+$')) ||
+        (data.kind == 'link' &&
+         data.dataUrl == '' &&
+         data.externalUrl.matches('^https?://.+'))
+      );
+    }
+
+    // --- Collection: /books/{bookId} ---
+    match /books/{bookId} {
+      allow get: if isValidId(bookId) && (
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        existing().isPublicGift == true
+      );
+
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(bookId) &&
+        isValidBook(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(bookId) &&
+        isValidBook(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action: Update Edition Details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'honoreeName', 'headline', 'subheadline', 'birthdayDate', 'editionTheme', 'updatedAt'
+          ]) ||
+          // Action: Update Sharing Settings
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isPublicGift', 'allowGuestWishes', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(bookId) &&
+        existing().ownerId == request.auth.uid;
+
+      // --- Subcollection: /books/{bookId}/notes/{noteId} ---
+      match /notes/{noteId} {
+        allow get: if isValidId(bookId) && isValidId(noteId) && (
+          (isSignedIn() && get(bookPath(bookId)).data.ownerId == request.auth.uid) ||
+          get(bookPath(bookId)).data.isPublicGift == true
+        );
+
+        allow list: if isValidId(bookId) && (
+          (isSignedIn() && get(bookPath(bookId)).data.ownerId == request.auth.uid) ||
+          get(bookPath(bookId)).data.isPublicGift == true
+        );
+
+        allow create: if isVerifiedUser() &&
+          isValidId(bookId) &&
+          isValidId(noteId) &&
+          isValidNote(incoming(), bookId) &&
+          incoming().authorId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(bookPath(bookId)) &&
+          (
+            get(bookPath(bookId)).data.ownerId == request.auth.uid ||
+            (get(bookPath(bookId)).data.isPublicGift == true &&
+             get(bookPath(bookId)).data.allowGuestWishes == true &&
+             incoming().isPinned == false)
+          );
+
+        allow update: if isVerifiedUser() &&
+          isValidId(bookId) &&
+          isValidId(noteId) &&
+          isValidNote(incoming(), bookId) &&
+          incoming().bookId == existing().bookId &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          exists(bookPath(bookId)) &&
+          (
+            // Tier 1: Book Owner can edit note content or toggle pin
+            (
+              get(bookPath(bookId)).data.ownerId == request.auth.uid &&
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'title', 'body', 'category', 'stamp', 'attachmentCount', 'updatedAt'
+                ]) ||
+                incoming().diff(existing()).affectedKeys().hasOnly(['isPinned', 'updatedAt']) ||
+                incoming().diff(existing()).affectedKeys().hasOnly(['attachmentCount', 'updatedAt'])
+              )
+            ) ||
+            // Tier 2: Note Author (Guest) can edit their own note content or attachmentCount (not isPinned)
+            (
+              existing().authorId == request.auth.uid &&
+              get(bookPath(bookId)).data.isPublicGift == true &&
+              get(bookPath(bookId)).data.allowGuestWishes == true &&
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'title', 'body', 'category', 'stamp', 'attachmentCount', 'updatedAt'
+                ]) ||
+                incoming().diff(existing()).affectedKeys().hasOnly(['attachmentCount', 'updatedAt'])
+              )
+            )
+          );
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(bookId) &&
+          isValidId(noteId) &&
+          exists(bookPath(bookId)) &&
+          (
+            get(bookPath(bookId)).data.ownerId == request.auth.uid ||
+            existing().authorId == request.auth.uid
+          );
+
+        // --- Subcollection: /books/{bookId}/notes/{noteId}/attachments/{attachmentId} ---
+        match /attachments/{attachmentId} {
+          allow get: if isValidId(bookId) && isValidId(noteId) && isValidId(attachmentId) && (
+            (isSignedIn() && get(bookPath(bookId)).data.ownerId == request.auth.uid) ||
+            get(bookPath(bookId)).data.isPublicGift == true
+          );
+
+          allow list: if isValidId(bookId) && isValidId(noteId) && (
+            (isSignedIn() && get(bookPath(bookId)).data.ownerId == request.auth.uid) ||
+            get(bookPath(bookId)).data.isPublicGift == true
+          );
+
+          allow create: if isVerifiedUser() &&
+            isValidId(bookId) &&
+            isValidId(noteId) &&
+            isValidId(attachmentId) &&
+            isValidAttachment(incoming(), bookId, noteId) &&
+            incoming().authorId == request.auth.uid &&
+            incoming().createdAt == request.time &&
+            exists(bookPath(bookId)) &&
+            existsAfter(notePath(bookId, noteId)) &&
+            (
+              get(bookPath(bookId)).data.ownerId == request.auth.uid ||
+              (get(bookPath(bookId)).data.isPublicGift == true &&
+               get(bookPath(bookId)).data.allowGuestWishes == true &&
+               getAfter(notePath(bookId, noteId)).data.authorId == request.auth.uid)
+            );
+
+          allow update: if false;
+
+          allow delete: if isVerifiedUser() &&
+            isValidId(bookId) &&
+            isValidId(noteId) &&
+            isValidId(attachmentId) &&
+            exists(bookPath(bookId)) &&
+            (
+              get(bookPath(bookId)).data.ownerId == request.auth.uid ||
+              existing().authorId == request.auth.uid
+            );
+        }
+      }
+    }
+  }
+}
