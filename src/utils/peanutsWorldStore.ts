@@ -23,7 +23,7 @@ export const DEFAULT_WORLD_SETTINGS: WorldSettings = {
   musicUrl: '',
   finalLetterGreeting: 'Happy Birthday,',
   finalLetterBody:
-    'I wanted to make something quiet and thoughtful for you today—a little corner of the world where all the small things we laugh about, the memories we share, and the things I appreciate most about you can live together in one place.\n\nThank you for making ordinary days feel a little brighter just by being in them. I hope this year brings you slow mornings, good coffee, songs you never get tired of replaying, and plenty of reasons to smile like Snoopy before suppertime.',
+    'I wanted to make something quiet and thoughtful for you today—a little corner of the world where all the small things we laugh about, the memories we share, and the things I appreciate most about you can live together in one place.\n\nThank you for making ordinary days feel a little brighter just by being in them. I hope this year brings you plenty of reasons to smile like Snoopy before suppertime.',
   finalLetterClosing: "And that's another little chapter in our story.",
   finalLetterSignature: 'With all my love',
 };
@@ -61,7 +61,7 @@ export const DEFAULT_DOGHOUSE_ITEMS: DoghouseKeepsakeItem[] = [
     label: 'Red Baseball Cap',
     title: 'On Your Team Always',
     message:
-      'Whether it is a huge milestone or an ordinary Tuesday, I am always in your corner cheering loudest.',
+      'Whether it is a huge milestone or an ordinary Tuesday, I am always in your corner cheering loudest (and proudest)',
     snoopyLine: 'Good grief, what a team.',
     position: { x: 20, y: 74 },
   },
@@ -70,7 +70,7 @@ export const DEFAULT_DOGHOUSE_ITEMS: DoghouseKeepsakeItem[] = [
     label: 'Patchwork Quilt',
     title: 'The Comfort Corner',
     message:
-      'Wishing you a birthday filled with the exact same warmth and ease you bring into everyone else’s life.',
+      'Wishing you a birthday filled with the exact same warmth and ease you bring into everyone else’s life but especially into mine.',
     snoopyLine: 'Certified cozy since 1950.',
     position: { x: 58, y: 73 },
   },
@@ -83,7 +83,7 @@ export const DEFAULT_PICNIC_ITEMS: PicnicObjectItem[] = [
     kind: 'basket',
     title: 'Packed With Favourites',
     message:
-      'No empty stomachs on your birthday—only your favourite comfort food, warm bread, and zero chores for the rest of the day.',
+      'No empty stomachs on your birthday (of course)—only your favourite comfort food, cali b and anything sweet with no other worries',
     snoopyLine: 'Woodstock checked the basket three times already.',
     position: { x: 74, y: 50 },
   },
@@ -93,7 +93,7 @@ export const DEFAULT_PICNIC_ITEMS: PicnicObjectItem[] = [
     kind: 'sandwiches',
     title: 'Our Usual Order',
     message:
-      'Some things never get old: good food shared outdoors, effortless laughs, and stealing the best bite from across the blanket.',
+      "Some things never get old: I think I could spend a lifetime just cuddling in bed and giggling to absolute nonsense. I don't think I'd ever get tired of it (never ever).",
     snoopyLine: 'Suppertime may be hours away, but lunch is an emergency.',
     position: { x: 54, y: 69 },
   },
@@ -113,7 +113,7 @@ export const DEFAULT_PICNIC_ITEMS: PicnicObjectItem[] = [
     kind: 'daisies',
     title: 'A Little Wildflower Note',
     message:
-      'Just something small picked along the path to remind you how thoughtful, funny, and genuinely one-of-a-kind you are.',
+      'Just something small picked up along the way to remind you how thoughtful, funny and genuinely amazing you are my baby.',
     snoopyLine: 'Woodstock says these match the sunshine.',
     position: { x: 18, y: 72 },
   },
@@ -123,7 +123,7 @@ export const DEFAULT_PICNIC_ITEMS: PicnicObjectItem[] = [
     kind: 'note',
     title: 'An Inside Joke',
     message:
-      'Remember how effortlessly you can turn an ordinary errand into something we end up laughing about all week? Never change that.',
+      "I don't think we have one actually, our whole relationship may be some sort of inside joke. No one from the outside would actually understand anything we say, doesn't that make us so special? Two VERY unique people just happen to end up together- let the chaos ensue",
     snoopyLine: 'P.S. Look under the napkin next time too.',
     position: { x: 35, y: 55 },
   },
@@ -133,20 +133,20 @@ export const DEFAULT_MAILBOX_LETTERS: MailboxLetterItem[] = [
   {
     id: 'starter_mail_1',
     title: 'A little birthday note',
-    authorName: 'From Me',
+    authorName: 'From Penguin',
     body: 'Happy birthday! I hope today feels calm, warm, and unmistakably yours—from the very first cup of coffee to the last laugh of the evening. You deserve a whole year that treats you as kindly as you treat everyone around you.',
   },
   {
     id: 'starter_mail_2',
-    title: 'Things I appreciate about you',
-    authorName: 'From Me',
-    body: '1. The way you notice small details other people walk right past.\n2. Your ability to make any stressful day feel lighter within five minutes.\n3. Your kindness, your patience, and the unmistakable warmth you carry everywhere.',
+    title: '10 things I love about you',
+    authorName: 'From Yoda',
+    body: "1. The way you notice small details other people walk right past.\n2. Your ability make my day so much better without knowing it.\n3. The amount of patience you have even when I'm unbearably difficult.\n4. The way you standby anyone you care about, no questions asked.\n5. Your way of showing love and how grateful you are to receive it.\n6. How you can make me smile or laugh so easily.\n7. You're a great listener\n8. How uniquely yourself you are \n9. Your smile\n10. The fact that you're my bf, all mine.",
   },
   {
     id: 'starter_mail_3',
     title: 'Some of my favourite memories',
-    authorName: 'From Me',
-    body: 'My favourite memories with you are rarely the giant planned events—they are the long drives with good music, the spontaneous detours, and the moments we laughed so hard neither of us could finish a sentence.',
+    authorName: 'From Your baby',
+    body: "My favourite memories with you are rarely any substantial milestone- they're the times we spent being unforgivably ourselves and still managed to get along so well (maybe its a sign). The way we danced in the middle of your living room or the way you kiss me when you first see me, those are my favourites and those are the ones I replay the most. The pillow fights, the laughing, yelling, anything that makes us actually us. I'm so lucky to be able to say that, to have someone who makes even the smallest moments feel amazing.",
   },
   {
     id: 'starter_mail_4',
@@ -157,7 +157,7 @@ export const DEFAULT_MAILBOX_LETTERS: MailboxLetterItem[] = [
   {
     id: 'starter_mail_5',
     title: 'A little surprise',
-    authorName: 'From Me',
+    authorName: 'From Yoshi',
     body: 'Take your time wandering through the rest of this little neighbourhood—check the comic panels, click around the picnic blanket, spin a record in the music corner, and do not miss the letter waiting beside the doghouse at sunset.',
   },
 ];

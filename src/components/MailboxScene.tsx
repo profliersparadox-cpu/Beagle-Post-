@@ -50,16 +50,14 @@ export function MailboxScene({
   onDeleteNote,
   onOpenLightbox,
 }: MailboxSceneProps) {
-  // Ignore any exact untouched starter duplicate that may have lingered from earlier localNotes
+  // Ignore any starter letter duplicate that lingered from earlier localNotes
   const customNoteLetters = notes.filter(
     (n) =>
       n.category === 'letter' &&
       n.stamp !== 'suppertime' &&
+      !letters.some((d) => d.title === n.title && d.body === n.body) &&
       !DEFAULT_MAILBOX_LETTERS.some(
-        (d) =>
-          d.title === n.title &&
-          d.body === n.body &&
-          d.authorName === n.authorName
+        (d) => d.title === n.title && d.body === n.body
       )
   );
 

@@ -17,15 +17,27 @@ export const DEFAULT_BOOK: BirthdayBook = {
   headline: 'Happy Birthday!',
   subheadline:
     'A personal Snoopy-inspired birthday gift filled with notes, drawings, photos, and memories.',
-  birthdayDate: new Date().toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  }),
+  birthdayDate: 'December 8, 2026',
   editionTheme: 'doghouse-red',
   isPublicGift: false,
   allowGuestWishes: false,
 };
+
+export const DEFAULT_NOTES: BirthdayNote[] = [
+  {
+    id: 'note_1796837149881_p2utpmk4',
+    bookId: 'local_birthday_gift',
+    authorId: 'local',
+    authorName: 'Birthday Friend',
+    title: 'P.S I love you',
+    body: "On this night, 09/12/26 I present to you the Beagle Post. EHEHEEHEHEHEHE, hi do you like it, do you love it. I'm awesome aren't I? I know you don't have to tell me I just expect EXTRA EXTRA (and I mean EXTRA) love and kisses and babying because at the end of the day I'm just a girl, a very awesome girl who loves her bf very much, so never forget it. I love you more than anything, you're my favourtiest person and I can't say more because what will I write in the big note then? Anyway I hope you enjoy the journey. \nAlso this isn't the end of this project I plan on adding more, so don't worry, there will still be something to show on your birthday.",
+    category: 'toast',
+    stamp: 'typewriter',
+    isPinned: false,
+    attachmentCount: 0,
+    createdAtIso: '2026-12-09T17:25:49.881Z',
+  },
+];
 
 function openLocalDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -53,13 +65,13 @@ export async function loadLocalKeepsake(): Promise<LocalKeepsakeState> {
         if (val && val.book) {
           resolve({
             book: val.book,
-            notes: Array.isArray(val.notes) ? val.notes : [],
+            notes: Array.isArray(val.notes) ? val.notes : DEFAULT_NOTES,
             attachmentsByNote: val.attachmentsByNote || {},
           });
         } else {
           resolve({
             book: DEFAULT_BOOK,
-            notes: [],
+            notes: DEFAULT_NOTES,
             attachmentsByNote: {},
           });
         }
@@ -67,14 +79,14 @@ export async function loadLocalKeepsake(): Promise<LocalKeepsakeState> {
       req.onerror = () =>
         resolve({
           book: DEFAULT_BOOK,
-          notes: [],
+          notes: DEFAULT_NOTES,
           attachmentsByNote: {},
         });
     });
   } catch {
     return {
       book: DEFAULT_BOOK,
-      notes: [],
+      notes: DEFAULT_NOTES,
       attachmentsByNote: {},
     };
   }

@@ -35,7 +35,7 @@ import {
   type NoteAttachment,
   type SceneId,
 } from './types';
-import { DEFAULT_BOOK, loadLocalKeepsake } from './utils/localStore';
+import { DEFAULT_BOOK, DEFAULT_NOTES, loadLocalKeepsake } from './utils/localStore';
 import {
   loadWorldData,
   loadWorldDataBackup,
@@ -61,11 +61,11 @@ export default function App() {
   const [books, setBooks] = useState<BirthdayBook[]>([]);
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
   const [giftBook, setGiftBook] = useState<BirthdayBook | null>(null);
-  const [loadingBook, setLoadingBook] = useState(true);
+  const [loadingBook, setLoadingBook] = useState(() => Boolean(parseGiftHash()));
   const [bookLoadError, setBookLoadError] = useState<string | null>(null);
 
   const [localBook, setLocalBook] = useState<BirthdayBook>(DEFAULT_BOOK);
-  const [localNotes, setLocalNotes] = useState<BirthdayNote[]>([]);
+  const [localNotes, setLocalNotes] = useState<BirthdayNote[]>(DEFAULT_NOTES);
   const [localAttachments, setLocalAttachments] = useState<
     Record<string, NoteAttachment[]>
   >({});
@@ -80,25 +80,32 @@ export default function App() {
     useState<NoteAttachment | null>(null);
 
   useEffect(() => {
-    void testConnection();
     void loadLocalKeepsake().then((state) => {
       setLocalBook(state.book);
       setLocalNotes(state.notes);
       setLocalAttachments(state.attachmentsByNote);
-    });
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      setAuthReady(true);
     });
     const onHashChange = () => {
       setGiftBookId(parseGiftHash());
     };
     window.addEventListener('hashchange', onHashChange);
     return () => {
-      unsub();
       window.removeEventListener('hashchange', onHashChange);
     };
   }, []);
+
+  useEffect(() => {
+    if (!giftBookId) {
+      setAuthReady(true);
+      return;
+    }
+    void testConnection();
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setUser(u);
+      setAuthReady(true);
+    });
+    return unsub;
+  }, [giftBookId]);
 
   const uid = user?.uid ?? null;
 
