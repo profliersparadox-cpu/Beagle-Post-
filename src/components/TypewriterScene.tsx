@@ -1,4 +1,12 @@
-import { ArrowLeft, Check, ChevronRight, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import {
   COMIC_ASSETS,
@@ -17,6 +25,8 @@ interface TypewriterSceneProps {
   onBack: () => void;
   onEditNote: (note: BirthdayNote) => void;
   onDeleteNote: (note: BirthdayNote) => void;
+  onDiscoverSecret: (id: string) => void;
+  onCelebrate?: () => void;
 }
 
 interface TypedEntry {
@@ -35,6 +45,8 @@ export function TypewriterScene({
   onBack,
   onEditNote,
   onDeleteNote,
+  onDiscoverSecret,
+  onCelebrate,
 }: TypewriterSceneProps) {
   const userToastNotes = notes.filter((n) => n.category === 'toast');
   const entries: TypedEntry[] = [
@@ -63,6 +75,46 @@ export function TypewriterScene({
   const [editingMode, setEditingMode] = useState<'none' | 'add' | 'edit'>('none');
   const [draftTitle, setDraftTitle] = useState('');
   const [draftBody, setDraftBody] = useState('');
+  const [easterNote, setEasterNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    let buffer = '';
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key.length !== 1 || !/[a-zA-Z]/.test(e.key)) return;
+      buffer = (buffer + e.key.toUpperCase()).slice(-8);
+
+      if (buffer.endsWith('SNOOPY')) {
+        onCelebrate?.();
+        setEasterNote(
+          'Ding! You typed the secret word SNOOPY — Snoopy drops his supper dish to do a happy dance just for you!'
+        );
+        buffer = '';
+      } else if (buffer.endsWith('LOVE')) {
+        onCelebrate?.();
+        setEasterNote(
+          'Ding! Secret margin note unlocked: P.S. I love you more than extra frosting, late-night talks, and cozy blanket days combined.'
+        );
+        buffer = '';
+      } else if (buffer.endsWith('YODA')) {
+        onCelebrate?.();
+        setEasterNote(
+          'Ding! “Much adoration for you, this whole little neighbourhood holds. Hmm!” — From Yoda.'
+        );
+        buffer = '';
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onCelebrate]);
 
   useEffect(() => {
     setTypedCount(0);
@@ -75,9 +127,11 @@ export function TypewriterScene({
       setIsTyping(false);
       return;
     }
+    const ch = currentEntry.body[typedCount];
+    const delay = ch === '\n' ? 140 : ch === '.' || ch === '!' || ch === '?' ? 110 : 28;
     const timer = window.setTimeout(() => {
       setTypedCount((c) => c + 1);
-    }, 26);
+    }, delay);
     return () => window.clearTimeout(timer);
   }, [isTyping, typedCount, currentEntry]);
 
@@ -166,7 +220,7 @@ export function TypewriterScene({
           </div>
         </div>
 
-        {/* Scene Grid: Clickable Snoopy at Typewriter + Typewriter Paper Sheet */}
+        {/* Scene Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Interactive Typewriter Illustration */}
           <div className="lg:col-span-5 comic-panel bg-[#FAF7F0] p-4 flex flex-col justify-between gap-4">
@@ -180,7 +234,11 @@ export function TypewriterScene({
                 alt="Snoopy sitting at his vintage typewriter with Woodstock perched nearby"
                 referrerPolicy="no-referrer"
                 className={`w-full h-full object-cover transition-transform duration-150 ${
-                  isTyping ? 'scale-[1.03]' : 'group-hover:scale-[1.02]'
+                  isTyping
+                    ? typedCount % 2 === 0
+                      ? 'scale-[1.03] -translate-y-0.5'
+                      : 'scale-[1.03] translate-y-0.5'
+                    : 'group-hover:scale-[1.02]'
                 }`}
               />
               <div className="absolute bottom-3 left-3 right-3 bg-[#FAF7F0]/95 border-2 border-[#1A1917] px-3 py-2 flex items-center justify-between">
@@ -191,11 +249,13 @@ export function TypewriterScene({
                       ? 'Click typewriter to replay'
                       : 'Click the typewriter to start'}
                 </span>
-                <WoodstockFlutter className="w-8 h-7 shrink-0" />
+                <div className={isTyping ? 'animate-snoopy-dance' : ''}>
+                  <WoodstockFlutter className="w-8 h-7 shrink-0" />
+                </div>
               </div>
             </button>
 
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col gap-3">
               <div className="flex flex-wrap gap-1.5">
                 {entries.map((entry, idx) => (
                   <button
@@ -205,7 +265,7 @@ export function TypewriterScene({
                       setEditingMode('none');
                       setActiveIndex(idx);
                     }}
-                    className={`px-3 py-1.5 text-xs font-semibold border border-[#1A1917] cursor-pointer transition-colors ${
+                    className={`px-3 py-1.5 text-xs font-semibold border border-[#1A1917] cursor-pointer transition-colors tabular-nums ${
                       idx === safeIdx
                         ? 'bg-[#1A1917] text-white'
                         : 'bg-white text-[#1A1917] hover:bg-[#F2ECE1]'
@@ -217,17 +277,19 @@ export function TypewriterScene({
               </div>
 
               {entries.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingMode('none');
-                    setActiveIndex((i) => (i + 1) % entries.length);
-                  }}
-                  className="text-xs font-semibold text-[#D93829] inline-flex items-center gap-0.5 hover:underline cursor-pointer"
-                >
-                  <span>Next</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingMode('none');
+                      setActiveIndex((i) => (i + 1) % entries.length);
+                    }}
+                    className="text-xs font-semibold text-[#D93829] inline-flex items-center gap-0.5 hover:underline cursor-pointer"
+                  >
+                    <span>Next page</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -299,7 +361,7 @@ export function TypewriterScene({
                   <div className="flex flex-col gap-4">
                     <div className="flex items-start justify-between gap-3 border-b border-[#1A1917]/20 pb-3">
                       <div>
-                        <p className="text-xs font-mono uppercase tracking-wider text-[#5C5852]">
+                        <p className="text-xs font-mono uppercase tracking-wider text-[#5C5852] tabular-nums">
                           Page {safeIdx + 1} of {entries.length}
                         </p>
                         <h2 className="font-mono text-lg sm:text-xl font-medium text-[#1A1917] mt-1">
@@ -346,7 +408,7 @@ export function TypewriterScene({
                     </div>
 
                     {/* Typewriter Paper Surface */}
-                    <div className="min-h-[240px] bg-[#FAF7F0] border border-[#1A1917]/30 p-5 sm:p-7 font-mono text-[15px] leading-[1.85] text-[#1A1917] whitespace-pre-wrap">
+                    <div className="min-h-[260px] bg-[#FAF7F0] border border-[#1A1917]/30 p-5 sm:p-7 font-mono text-[15px] leading-[1.85] text-[#1A1917] whitespace-pre-wrap relative">
                       {!hasStarted ? (
                         <span className="text-[#5C5852] italic">
                           Click Snoopy’s typewriter or press “Type Message” to watch Snoopy write...
@@ -362,11 +424,42 @@ export function TypewriterScene({
                           )}
                         </>
                       )}
+
+                      {easterNote && (
+                        <div className="mt-5 p-3.5 bg-[#FFF9E6] border-[1.5px] border-[#1A1917] shadow-[2px_2px_0px_#D93829] animate-paper-unfold font-hand text-lg text-[#1A1917] leading-snug">
+                          {easterNote}
+                        </div>
+                      )}
+
+                      {/* Concealed crumpled paper ball tucked beside the bottom-right margin */}
+                      <button
+                        type="button"
+                        onClick={() => onDiscoverSecret('secret_typewriter_draft')}
+                        aria-label="Crumpled draft beside the paper margin"
+                        className="group absolute bottom-2.5 right-3 w-8 h-8 flex items-center justify-center rounded-full opacity-70 hover:opacity-100 hover:scale-115 hover:rotate-12 transition-all cursor-pointer"
+                      >
+                        <svg viewBox="0 0 32 32" className="w-7 h-7" fill="none">
+                          <path
+                            d="M8 12L13 6L21 7L26 14L23 23L15 26L7 21L8 12Z"
+                            fill="#F2ECE1"
+                            stroke="#1A1917"
+                            strokeWidth="1.5"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M11 11L17 15L22 11M13 21L17 15L21 20M9 17L13 15"
+                            stroke="#1A1917"
+                            strokeWidth="1"
+                            strokeLinecap="round"
+                            opacity="0.55"
+                          />
+                        </svg>
+                      </button>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1A1917]/15">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={handleStartTyping}

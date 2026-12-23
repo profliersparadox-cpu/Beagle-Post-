@@ -1,5 +1,6 @@
 import { Download, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import type { NoteAttachment } from '../types';
 
 interface LightboxModalProps {
@@ -10,21 +11,26 @@ interface LightboxModalProps {
 export function LightboxModal({ attachment, onClose }: LightboxModalProps) {
   useEffect(() => {
     if (!attachment) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [attachment, onClose]);
 
   if (!attachment) return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={attachment.name}
-      className="fixed inset-0 z-50 bg-[#1A1917]/80 flex items-center justify-center p-4 sm:p-8"
+      className="fixed inset-0 z-[60] bg-[#1A1917]/80 flex items-center justify-center p-4 sm:p-8"
       onClick={onClose}
     >
       <div
@@ -66,6 +72,7 @@ export function LightboxModal({ attachment, onClose }: LightboxModalProps) {
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

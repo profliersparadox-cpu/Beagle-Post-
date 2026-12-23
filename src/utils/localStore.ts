@@ -17,7 +17,7 @@ export const DEFAULT_BOOK: BirthdayBook = {
   headline: 'Happy Birthday!',
   subheadline:
     'A personal Snoopy-inspired birthday gift filled with notes, drawings, photos, and memories.',
-  birthdayDate: 'December 8, 2026',
+  birthdayDate: 'December 25, 2026',
   editionTheme: 'doghouse-red',
   isPublicGift: false,
   allowGuestWishes: false,

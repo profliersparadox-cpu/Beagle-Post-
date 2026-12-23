@@ -21,6 +21,11 @@ export type SceneId =
   | 'picnic'
   | 'typewriter'
   | 'music'
+  | 'celebration'
+  | 'dressup'
+  | 'football'
+  | 'story'
+  | 'stairwell'
   | 'final-letter';
 
 export interface BirthdayBook {
@@ -103,12 +108,38 @@ export interface MailboxLetterItem {
   title: string;
   body: string;
   authorName: string;
+  /** Optional ISO date string (YYYY-MM-DD) for daily December countdown letters */
+  unlockDate?: string;
+  /** Short stamp label shown on the envelope, e.g. 'Dec 18' */
+  dayLabel?: string;
+  /** Optional wax seal color override for seasonal envelopes */
+  sealColor?: string;
+}
+
+export interface SecretTidbit {
+  id: string;
+  scene: SceneId;
+  kicker: string;
+  title: string;
+  body: string;
+  footnote: string;
 }
 
 export interface TypewriterNoteItem {
   id: string;
   title: string;
   body: string;
+}
+
+export interface StoryEventItem {
+  id: string;
+  dateLabel: string;
+  title: string;
+  location?: string;
+  body: string;
+  imageUrl: string;
+  accentColor: string;
+  snoopyNote?: string;
 }
 
 export interface WorldSettings {
@@ -137,6 +168,9 @@ export const COMIC_ASSETS = {
   peanutsMusic: '/src/assets/images/peanuts_music_record_1796835081263.jpg',
   peanutsSunset: '/src/assets/images/peanuts_doghouse_sunset_1796835082239.jpg',
   peanutsDoghouseCozy: '/src/assets/images/peanuts_doghouse_cozy_1796835081257.jpg',
+  peanutsPartyRoom: '/src/assets/images/peanuts_party_room_1797613779909.jpg',
+  peanutsStairwell: '/src/assets/images/peanuts_fire_stairwell_1797755721618.jpg',
+  birthdayCandlesOut: '/src/assets/images/snoopy_candles_blown_out_1796749249729.jpg',
 } as const;
 
 export const EDITION_THEME_META: Record<

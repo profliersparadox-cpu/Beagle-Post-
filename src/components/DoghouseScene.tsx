@@ -9,6 +9,7 @@ import {
   type NoteCategory,
   type NoteStamp,
 } from '../types';
+import { playPaperRustle } from '../utils/soundFx';
 import { SnoopySketchSmall, WoodstockFlutter } from './PeanutsDrawings';
 
 interface DoghouseSceneProps {
@@ -36,6 +37,7 @@ interface DoghouseSceneProps {
     newAttachments: DraftAttachment[];
     removedAttachmentIds: string[];
   }) => Promise<void>;
+  onDiscoverSecret: (id: string) => void;
 }
 
 export function DoghouseScene({
@@ -49,6 +51,7 @@ export function DoghouseScene({
   onEditNote,
   onDeleteNote,
   onOpenLightbox,
+  onDiscoverSecret,
 }: DoghouseSceneProps) {
   const [selectedId, setSelectedId] = useState<string>(items[0]?.id ?? 'dh_lamp');
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
@@ -129,6 +132,14 @@ export function DoghouseScene({
                 className="w-full h-full object-cover scale-[1.12]"
               />
 
+              {/* Concealed loose wooden floorboard plank in lower-left corner */}
+              <button
+                type="button"
+                onClick={() => onDiscoverSecret('secret_doghouse_blueprint')}
+                aria-label="Loose wooden floorboard"
+                className="absolute bottom-2 left-3 w-16 h-6 border border-dashed border-[#1A1917]/25 bg-[#D4B896]/25 hover:bg-[#D4B896]/70 hover:border-[#1A1917]/75 hover:-rotate-3 transition-all cursor-grab z-10"
+              />
+
               {/* Interactive Object Hotspots */}
               {items.map((item) => {
                 const active = item.id === activeItem?.id;
@@ -137,6 +148,7 @@ export function DoghouseScene({
                     key={item.id}
                     type="button"
                     onClick={() => {
+                      playPaperRustle();
                       setSelectedId(item.id);
                       setEditingItemId(null);
                     }}
@@ -162,6 +174,7 @@ export function DoghouseScene({
                   key={item.id}
                   type="button"
                   onClick={() => {
+                    playPaperRustle();
                     setSelectedId(item.id);
                     setEditingItemId(null);
                   }}

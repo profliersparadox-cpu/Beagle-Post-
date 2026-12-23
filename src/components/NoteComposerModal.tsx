@@ -8,6 +8,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CATEGORY_LABELS,
   STAMP_META,
@@ -140,11 +141,16 @@ export function NoteComposerModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !saving) onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [isOpen, saving, onClose]);
 
   if (!isOpen) return null;
@@ -251,12 +257,12 @@ export function NoteComposerModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={editingNote ? 'Edit Birthday Note' : 'Write a Birthday Note'}
-      className="fixed inset-0 z-50 bg-[#1A1917]/75 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-[60] bg-[#1A1917]/75 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
     >
       <div className="comic-panel max-w-3xl w-full my-auto max-h-[92vh] flex flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-4 px-6 py-4 border-b-[1.5px] border-[#1A1917] bg-[#F2ECE1]">
@@ -656,6 +662,7 @@ export function NoteComposerModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

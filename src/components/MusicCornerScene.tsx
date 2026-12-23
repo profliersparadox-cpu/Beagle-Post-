@@ -11,6 +11,7 @@ import {
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { COMIC_ASSETS, type WorldSettings } from '../types';
 import { extractEmbedVideo } from '../utils/attachments';
+import { playVinylStop } from '../utils/soundFx';
 import { SnoopySketchSmall, WoodstockFlutter } from './PeanutsDrawings';
 
 interface MusicCornerSceneProps {
@@ -18,23 +19,22 @@ interface MusicCornerSceneProps {
   onUpdateSettings: (partial: Partial<WorldSettings>) => void;
   canWrite: boolean;
   onBack: () => void;
+  onDiscoverSecret: (id: string) => void;
 }
-
-// Gentle Peanuts-inspired acoustic waltz chord melody in C major
-const MELODY_NOTES = [
-  523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46,
-  523.25, 659.25, 783.99, 1046.5, 880.0, 783.99, 659.25, 587.33,
-];
 
 export function MusicCornerScene({
   settings,
   onUpdateSettings,
   canWrite,
   onBack,
+  onDiscoverSecret,
 }: MusicCornerSceneProps) {
   const [controlsOpen, setControlsOpen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [trackSide, setTrackSide] = useState<'A' | 'B'>('A');
+  const [labelTaps, setLabelTaps] = useState(0);
+  const [labelNudge, setLabelNudge] = useState(false);
 
   const [editingSong, setEditingSong] = useState(false);
   const [draftTitle, setDraftTitle] = useState(settings.musicTitle);
@@ -42,7 +42,19 @@ export function MusicCornerScene({
   const [draftUrl, setDraftUrl] = useState(settings.musicUrl);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const stepIdxRef = useRef(0);
+
+  const handleLabelTap = () => {
+    const next = labelTaps + 1;
+    setLabelNudge(true);
+    window.setTimeout(() => setLabelNudge(false), 320);
+    playVinylStop(isMuted);
+    if (next >= 3) {
+      setLabelTaps(0);
+      onDiscoverSecret('secret_music_liner');
+    } else {
+      setLabelTaps(next);
+    }
+  };
 
   const customEmbed = settings.musicUrl
     ? extractEmbedVideo(settings.musicUrl)
@@ -53,7 +65,6 @@ export function MusicCornerScene({
         settings.musicUrl.startsWith('data:audio/'))
   );
 
-  // Stop audio cleanly on unmount
   useEffect(() => {
     return () => {
       if (audioRef.current) {
@@ -62,55 +73,6 @@ export function MusicCornerScene({
     };
   }, []);
 
-  // Gentle Web Audio ragtime loop when playing without external embed/audio file
-  useEffect(() => {
-    if (!isPlaying || isMuted || customEmbed || hasDirectAudio) return;
-
-    let ctx: AudioContext | null = null;
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext;
-      if (AudioCtx) ctx = new AudioCtx();
-    } catch {
-      ctx = null;
-    }
-
-    const playNote = () => {
-      if (!ctx) return;
-      try {
-        if (ctx.state === 'suspended') void ctx.resume();
-        const freq = MELODY_NOTES[stepIdxRef.current % MELODY_NOTES.length];
-        stepIdxRef.current += 1;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.value = freq;
-        const t = ctx.currentTime;
-        gain.gain.setValueAtTime(0.001, t);
-        gain.gain.exponentialRampToValueAtTime(0.06, t + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.38);
-      } catch {
-        // ignore audio scheduling issues
-      }
-    };
-
-    playNote();
-    const timer = window.setInterval(playNote, 420);
-    return () => {
-      window.clearInterval(timer);
-      if (ctx) {
-        void ctx.close().catch(() => {});
-      }
-    };
-  }, [isPlaying, isMuted, customEmbed, hasDirectAudio]);
-
-  // Direct <audio> sync
   useEffect(() => {
     const el = audioRef.current;
     if (!el || !hasDirectAudio) return;
@@ -121,10 +83,6 @@ export function MusicCornerScene({
       el.pause();
     }
   }, [isPlaying, isMuted, hasDirectAudio]);
-
-  const handleClickRecordPlayer = () => {
-    setControlsOpen(true);
-  };
 
   const handleTogglePlay = () => {
     setControlsOpen(true);
@@ -143,6 +101,12 @@ export function MusicCornerScene({
   };
 
   const dancing = isPlaying && !isMuted;
+  const activeTrackTitle =
+    trackSide === 'A' ? settings.musicTitle : 'December Snowfall Music Box';
+  const activeTrackArtist =
+    trackSide === 'A'
+      ? settings.musicArtist
+      : 'Side B · Winter Doghouse Pressing';
 
   return (
     <main className="min-h-screen px-4 py-6 sm:px-8 sm:py-8 animate-scene-enter">
@@ -186,7 +150,7 @@ export function MusicCornerScene({
           <div className="lg:col-span-7 comic-panel bg-[#FAF7F0] p-4 flex flex-col gap-4">
             <button
               type="button"
-              onClick={handleClickRecordPlayer}
+              onClick={handleTogglePlay}
               className="group relative aspect-[4/3] w-full border-2 border-[#1A1917] overflow-hidden bg-white cursor-pointer focus-visible:outline-2 focus-visible:outline-[#D93829]"
             >
               <img
@@ -197,6 +161,27 @@ export function MusicCornerScene({
                   dancing ? 'animate-snoopy-dance' : 'group-hover:scale-[1.1]'
                 }`}
               />
+
+              {/* Floating musical notes while vinyl spins */}
+              {dancing && (
+                <div aria-hidden="true" className="pointer-events-none">
+                  <span className="absolute bottom-[36%] left-[26%] font-display text-2xl text-[#D93829] animate-note-float">
+                    ♪
+                  </span>
+                  <span
+                    className="absolute bottom-[40%] left-[44%] font-display text-3xl text-[#1A1917] animate-note-float"
+                    style={{ animationDelay: '0.6s' }}
+                  >
+                    ♫
+                  </span>
+                  <span
+                    className="absolute bottom-[34%] right-[30%] font-display text-2xl text-[#C98A1C] animate-note-float"
+                    style={{ animationDelay: '1.2s' }}
+                  >
+                    ♪
+                  </span>
+                </div>
+              )}
 
               {/* Woodstock joining the dance */}
               <div
@@ -211,10 +196,12 @@ export function MusicCornerScene({
               <div className="absolute bottom-3 left-3 bg-[#FAF7F0]/95 border-2 border-[#1A1917] px-3.5 py-1.5">
                 <span className="font-hand text-lg text-[#1A1917]">
                   {dancing
-                    ? 'Snoopy is dancing!'
+                    ? trackSide === 'A'
+                      ? 'Snoopy is dancing!'
+                      : 'Winter music box spinning...'
                     : controlsOpen
-                      ? 'Press play to start the record'
-                      : 'Click the record player'}
+                      ? 'Tap record player to spin'
+                      : 'Click the record player to play'}
                 </span>
               </div>
             </button>
@@ -251,13 +238,13 @@ export function MusicCornerScene({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">
-                    Optional Song URL (YouTube, Vimeo, or direct MP3 link)
+                    Optional Song URL
                   </label>
                   <input
                     type="url"
                     value={draftUrl}
                     onChange={(e) => setDraftUrl(e.target.value)}
-                    placeholder="Leave blank to play built-in Sunday Rag melody"
+                    placeholder="Paste an MP3, YouTube, or Spotify song link"
                     className="w-full px-3 py-2 text-sm bg-[#FAF7F0] border border-[#1A1917]"
                   />
                 </div>
@@ -284,35 +271,91 @@ export function MusicCornerScene({
                   <div className="flex items-start justify-between gap-3 border-b border-[#1A1917]/20 pb-3">
                     <div>
                       <p className="text-xs font-mono uppercase tracking-wider text-[#D93829]">
-                        Now on the Turntable
+                        Now on the Turntable · Side {trackSide}
                       </p>
                       <h2 className="font-display text-2xl font-bold text-[#1A1917] mt-1">
-                        {settings.musicTitle}
+                        {activeTrackTitle}
                       </h2>
                       <p className="text-sm text-[#5C5852] mt-0.5">
-                        {settings.musicArtist}
+                        {activeTrackArtist}
                       </p>
                     </div>
                     <Music className="w-6 h-6 text-[#1A1917] shrink-0" />
                   </div>
 
-                  {/* Spinning Vinyl Graphic */}
-                  <div className="flex items-center justify-center py-3">
-                    <div
-                      className={`w-32 h-32 rounded-full border-2 border-[#1A1917] bg-[#1A1917] flex items-center justify-center relative ${
-                        dancing ? 'animate-spin' : ''
-                      }`}
-                      style={{ animationDuration: '4.5s' }}
-                    >
-                      <div className="w-24 h-24 rounded-full border border-white/15 flex items-center justify-center">
-                        <div className="w-12 h-12 rounded-full bg-[#D93829] border-2 border-[#FAF7F0] flex items-center justify-center">
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#FAF7F0]" />
+                  {/* Side A / Side B Track Selector */}
+                  {!customEmbed && !hasDirectAudio && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setTrackSide('A')}
+                        className={`flex-1 py-1.5 px-3 text-xs font-semibold border border-[#1A1917] cursor-pointer transition-colors ${
+                          trackSide === 'A'
+                            ? 'bg-[#1A1917] text-white'
+                            : 'bg-[#FAF7F0] text-[#1A1917] hover:bg-[#F2ECE1]'
+                        }`}
+                      >
+                        Side A · Sunday Rag
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTrackSide('B')}
+                        className={`flex-1 py-1.5 px-3 text-xs font-semibold border border-[#1A1917] cursor-pointer transition-colors ${
+                          trackSide === 'B'
+                            ? 'bg-[#1A1917] text-white'
+                            : 'bg-[#FAF7F0] text-[#1A1917] hover:bg-[#F2ECE1]'
+                        }`}
+                      >
+                        Side B · Winter Box
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Spinning Vinyl Graphic with Animated Tonearm & Secret Label */}
+                  <div className="flex items-center justify-center py-3 relative">
+                    <div className="relative">
+                      <div
+                        className={`w-36 h-36 rounded-full border-2 border-[#1A1917] bg-[#1A1917] flex items-center justify-center relative shadow-[3px_3px_0px_#1A1917] ${
+                          dancing ? 'animate-spin' : ''
+                        }`}
+                        style={{ animationDuration: trackSide === 'A' ? '4.5s' : '6.5s' }}
+                      >
+                        <div className="w-28 h-28 rounded-full border border-white/15 flex items-center justify-center">
+                          <div className="w-20 h-20 rounded-full border border-white/10 flex items-center justify-center">
+                            <button
+                              type="button"
+                              onClick={handleLabelTap}
+                              aria-label="Vinyl record center label"
+                              style={{
+                                backgroundColor: trackSide === 'A' ? '#D93829' : '#2F6B3B',
+                              }}
+                              className={`w-14 h-14 rounded-full border-2 border-[#FAF7F0] flex flex-col items-center justify-center cursor-pointer hover:scale-105 transition-transform ${
+                                labelNudge ? 'animate-shake-wobble' : ''
+                              }`}
+                            >
+                              <div className="w-2.5 h-2.5 rounded-full bg-[#FAF7F0]" />
+                            </button>
+                          </div>
                         </div>
+                      </div>
+
+                      {/* Swinging Record Player Tonearm */}
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          transformOrigin: 'top right',
+                          transform: dancing ? 'rotate(24deg)' : 'rotate(-6deg)',
+                          transition: 'transform 480ms cubic-bezier(0.16, 1, 0.3, 1)',
+                        }}
+                        className="absolute -top-1 -right-4 w-4 h-24 pointer-events-none"
+                      >
+                        <div className="w-5 h-5 rounded-full bg-[#FAF7F0] border-2 border-[#1A1917] ml-auto" />
+                        <div className="w-1.5 h-16 bg-[#1A1917] mx-auto -mt-1 rotate-[12deg] origin-top" />
+                        <div className="w-3.5 h-4 bg-[#D93829] border border-[#1A1917] -ml-1 -mt-2 rotate-[12deg]" />
                       </div>
                     </div>
                   </div>
 
-                  {/* Optional Embedded Video/Audio Track */}
                   {hasDirectAudio && (
                     <audio
                       ref={audioRef}
@@ -333,8 +376,8 @@ export function MusicCornerScene({
                     </div>
                   )}
 
-                  {/* Explicit Play / Pause / Mute Controls (No autoplay!) */}
-                  <div className="flex items-center justify-center gap-3 pt-2">
+                  {/* Explicit Play / Pause / Mute Controls */}
+                  <div className="flex items-center justify-center gap-3 pt-1">
                     <button
                       type="button"
                       onClick={handleTogglePlay}
@@ -372,6 +415,7 @@ export function MusicCornerScene({
                       )}
                     </button>
                   </div>
+
                 </div>
 
                 {/* Snoopy Dance Reaction */}
@@ -382,8 +426,10 @@ export function MusicCornerScene({
                   <div className="bg-[#FAF7F0] border-[1.5px] border-[#1A1917] rounded-2xl px-4 py-2.5 flex-1">
                     <p className="font-hand text-lg text-[#1A1917] leading-snug">
                       {dancing
-                        ? 'Look at those happy feet go!'
-                        : 'Whenever you feel like dancing, just drop the needle.'}
+                        ? customEmbed || hasDirectAudio
+                          ? 'Look at those happy feet go!'
+                          : 'Snoopy is dancing! Add your favorite song link anytime.'
+                        : 'Drop the needle to dance, or link your own song in Choose Song.'}
                     </p>
                   </div>
                 </div>

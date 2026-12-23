@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   EDITION_THEME_META,
   type BirthdayBook,
@@ -63,11 +64,16 @@ export function EditionEditorModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !saving) onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [isOpen, saving, onClose]);
 
   if (!isOpen) return null;
@@ -105,12 +111,12 @@ export function EditionEditorModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'create' ? 'Create Birthday Edition' : 'Edit Front Page'}
-      className="fixed inset-0 z-50 bg-[#1A1917]/75 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-[60] bg-[#1A1917]/75 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
     >
       <div className="comic-panel max-w-2xl w-full my-auto overflow-hidden flex flex-col max-h-[92vh]">
         <div className="flex items-center justify-between px-6 py-4 border-b-[1.5px] border-[#1A1917] bg-[#F2ECE1]">
@@ -171,7 +177,7 @@ export function EditionEditorModal({
                 maxLength={40}
                 value={birthdayDate}
                 onChange={(e) => setBirthdayDate(e.target.value)}
-                placeholder="e.g., December 8, 2026"
+                placeholder="e.g., December 25, 2026"
                 className="w-full px-3.5 py-2.5 text-sm bg-[#FAF7F0] border-[1.5px] border-[#1A1917] rounded"
               />
             </div>
@@ -269,6 +275,7 @@ export function EditionEditorModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

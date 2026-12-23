@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, Mail, Pencil } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { COMIC_ASSETS, type WorldSettings } from '../types';
+import { playPaperRustle, playStarPluck, playWaxPop } from '../utils/soundFx';
 import {
   EnvelopeOpeningStage,
   SnoopySketchSmall,
@@ -13,7 +14,17 @@ interface FinalLetterSceneProps {
   onUpdateSettings: (partial: Partial<WorldSettings>) => void;
   canWrite: boolean;
   onBack: () => void;
+  onCelebrate?: () => void;
+  onDiscoverSecret?: (id: string) => void;
 }
+
+const SUNSET_STARS = [
+  { x: 14, y: 18, delay: '0s' },
+  { x: 30, y: 11, delay: '0.7s' },
+  { x: 50, y: 19, delay: '1.4s' },
+  { x: 70, y: 12, delay: '0.4s' },
+  { x: 86, y: 20, delay: '1.1s' },
+];
 
 export function FinalLetterScene({
   honoreeName,
@@ -21,11 +32,30 @@ export function FinalLetterScene({
   onUpdateSettings,
   canWrite,
   onBack,
+  onCelebrate,
+  onDiscoverSecret,
 }: FinalLetterSceneProps) {
   const [openingEnvelope, setOpeningEnvelope] = useState(false);
   const [letterOpened, setLetterOpened] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [connectedStars, setConnectedStars] = useState<number[]>([]);
   const openTimerRef = useRef<number | null>(null);
+  const rustleTimerRef = useRef<number | null>(null);
+  const starTimerRef = useRef<number | null>(null);
+
+  const handleStarClick = (idx: number) => {
+    if (connectedStars.includes(idx)) return;
+    const next = [...connectedStars, idx];
+    setConnectedStars(next);
+    playStarPluck(next.length - 1);
+    if (next.length === SUNSET_STARS.length) {
+      onCelebrate?.();
+      if (starTimerRef.current) window.clearTimeout(starTimerRef.current);
+      starTimerRef.current = window.setTimeout(() => {
+        onDiscoverSecret?.('secret_sunset_stars');
+      }, 420);
+    }
+  };
 
   const [draftGreeting, setDraftGreeting] = useState(settings.finalLetterGreeting);
   const [draftBody, setDraftBody] = useState(settings.finalLetterBody);
@@ -35,6 +65,8 @@ export function FinalLetterScene({
   useEffect(() => {
     return () => {
       if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+      if (rustleTimerRef.current) window.clearTimeout(rustleTimerRef.current);
+      if (starTimerRef.current) window.clearTimeout(starTimerRef.current);
     };
   }, []);
 
@@ -43,18 +75,24 @@ export function FinalLetterScene({
 
   const triggerOpenLetter = () => {
     if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+    if (rustleTimerRef.current) window.clearTimeout(rustleTimerRef.current);
+    playWaxPop();
+    rustleTimerRef.current = window.setTimeout(() => playPaperRustle(), 160);
+
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       setOpeningEnvelope(false);
       setLetterOpened(true);
+      onCelebrate?.();
       return;
     }
     setOpeningEnvelope(true);
     openTimerRef.current = window.setTimeout(() => {
       setOpeningEnvelope(false);
       setLetterOpened(true);
+      onCelebrate?.();
     }, 640);
   };
 
@@ -113,7 +151,7 @@ export function FinalLetterScene({
           </div>
         </div>
 
-        {/* Either Golden Sunset Doghouse Scene, Envelope Opening Sequence, OR Unfolded Full Letter */}
+        {/* Sunset Scene, Opening Envelope Stage, OR Unfolded Full Letter */}
         {openingEnvelope ? (
           <div className="comic-panel bg-[#FAF7F0]/90 p-6 sm:p-10 flex flex-col items-center justify-center min-h-[380px]">
             <EnvelopeOpeningStage label="For you, at sunset" />
@@ -132,12 +170,67 @@ export function FinalLetterScene({
                 className="w-full h-full object-cover scale-[2.08] origin-top-left"
               />
 
+              {/* Golden SVG constellation lines connecting lit sunset stars */}
+              {connectedStars.length > 1 && (
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full pointer-events-none z-10"
+                >
+                  {connectedStars.slice(1).map((starIdx, segIdx) => {
+                    const prevStar = SUNSET_STARS[connectedStars[segIdx]];
+                    const currStar = SUNSET_STARS[starIdx];
+                    return (
+                      <line
+                        key={`${connectedStars[segIdx]}-${starIdx}`}
+                        x1={prevStar.x}
+                        y1={prevStar.y}
+                        x2={currStar.x}
+                        y2={currStar.y}
+                        stroke="#FFF4BD"
+                        strokeWidth="0.65"
+                        strokeLinecap="round"
+                        strokeDasharray="1.8 1.2"
+                      />
+                    );
+                  })}
+                </svg>
+              )}
+
+              {/* Interactive twinkling evening stars forming a hidden constellation */}
+              {SUNSET_STARS.map((star, idx) => {
+                const lit = connectedStars.includes(idx);
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleStarClick(idx)}
+                    aria-label={`Evening star ${idx + 1}`}
+                    style={{
+                      left: `${star.x}%`,
+                      top: `${star.y}%`,
+                      animationDelay: star.delay,
+                    }}
+                    className={`-translate-x-1/2 -translate-y-1/2 absolute p-2 z-20 cursor-pointer transition-transform ${
+                      lit
+                        ? 'scale-125 text-[#FFE066]'
+                        : 'text-[#FFF8DF] hover:scale-125 animate-star-twinkle'
+                    }`}
+                  >
+                    <span className="block font-hand text-base sm:text-xl leading-none drop-shadow-[0_1px_2px_rgba(26,25,23,0.55)]">
+                      ✦
+                    </span>
+                  </button>
+                );
+              })}
+
               {/* Compact Sealed Envelope Button Tucked Beside Snoopy's Typewriter */}
               <button
                 type="button"
                 onClick={triggerOpenLetter}
                 aria-label="Open the sealed letter tucked beside Snoopy's typewriter"
-                className="group absolute bottom-[7%] right-[7%] sm:bottom-[9%] sm:right-[11%] bg-[#FAF7F0]/95 hover:bg-white border-[1.5px] border-[#1A1917] shadow-[2px_2px_0px_#1A1917] hover:shadow-[3px_3px_0px_#D93829] hover:-translate-y-0.5 transition-all px-2.5 py-1.5 inline-flex items-center gap-1.5 cursor-pointer"
+                className="group absolute bottom-[7%] right-[7%] sm:bottom-[9%] sm:right-[11%] bg-[#FAF7F0]/95 hover:bg-white border-[1.5px] border-[#1A1917] shadow-[2px_2px_0px_#1A1917] hover:shadow-[3px_3px_0px_#D93829] hover:-translate-y-0.5 transition-all px-2.5 py-1.5 inline-flex items-center gap-1.5 cursor-pointer animate-gentle-bob"
               >
                 <span className="w-4 h-4 rounded-full bg-[#D93829] border border-[#1A1917] text-white flex items-center justify-center shrink-0">
                   <Mail className="w-2.5 h-2.5" />
@@ -166,7 +259,6 @@ export function FinalLetterScene({
           </div>
         ) : (
           <article className="comic-panel bg-[#FAF7F0] p-6 sm:p-12 animate-letter-unfold relative">
-            {/* Fold crease lines for authentic paper feel */}
             <div
               aria-hidden="true"
               className="absolute inset-x-0 top-1/3 h-[1px] bg-[#1A1917]/10 pointer-events-none"
@@ -272,9 +364,18 @@ export function FinalLetterScene({
                     <p className="font-display italic text-lg text-[#5C5852] mt-3">
                       “{settings.finalLetterClosing}”
                     </p>
+                    {onCelebrate && (
+                      <button
+                        type="button"
+                        onClick={onCelebrate}
+                        className="mt-4 text-xs font-mono text-[#D93829] hover:underline cursor-pointer"
+                      >
+                        Toss celebratory confetti again ✦
+                      </button>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 animate-gentle-bob">
                     <SnoopySketchSmall className="w-14 h-14" />
                     <WoodstockFlutter className="w-11 h-10" />
                   </div>

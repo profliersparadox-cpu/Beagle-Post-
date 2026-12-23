@@ -1,5 +1,6 @@
 import { ArrowLeft, ImagePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   COMIC_ASSETS,
   type BirthdayNote,
@@ -9,6 +10,7 @@ import {
   type NoteStamp,
 } from '../types';
 import { compressImageFile } from '../utils/attachments';
+import { playPaperRustle } from '../utils/soundFx';
 import { SnoopySketchSmall, WoodstockFlutter } from './PeanutsDrawings';
 
 interface FriendshipComicSceneProps {
@@ -36,6 +38,7 @@ interface FriendshipComicSceneProps {
     newAttachments: DraftAttachment[];
     removedAttachmentIds: string[];
   }) => Promise<void>;
+  onDiscoverSecret: (id: string) => void;
 }
 
 interface ComicPanelEntry {
@@ -81,6 +84,22 @@ const STARTER_PANELS: ComicPanelEntry[] = [
     longMemory:
       'Nobody deserves a fuller Sunday comic spread than you. Tap any panel to read the full story behind the picture.',
   },
+  {
+    id: 'starter_panel_5',
+    imageUrl: COMIC_ASSETS.holdingMusic,
+    caption: 'Panel 5 · Wrapped Up With Love',
+    speechBubble: 'Careful, it’s full of hugs!',
+    longMemory:
+      'If happiness could be tied up with a red ribbon and delivered right to your doorstep, this would be the delivery slip—no signature required, just a giant grin.',
+  },
+  {
+    id: 'starter_panel_6',
+    imageUrl: COMIC_ASSETS.openingGift,
+    caption: 'Panel 6 · December Countdown Edition',
+    speechBubble: 'Fresh mail every day!',
+    longMemory:
+      'Between the birthday wishes and the daily letters leading up to December 25th, Snoopy officially declared this the coziest month in Beagle Post history.',
+  },
 ];
 
 export function FriendshipComicScene({
@@ -95,6 +114,7 @@ export function FriendshipComicScene({
   onEditNote,
   onDeleteNote,
   onSaveNote,
+  onDiscoverSecret,
 }: FriendshipComicSceneProps) {
   const [expandedPanel, setExpandedPanel] = useState<ComicPanelEntry | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -102,6 +122,20 @@ export function FriendshipComicScene({
   const [quickBubble, setQuickBubble] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!expandedPanel) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExpandedPanel(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [expandedPanel]);
 
   const memoryNotes = notes.filter((n) => n.category === 'memory');
   const userPanels: ComicPanelEntry[] = [];
@@ -267,8 +301,8 @@ export function FriendshipComicScene({
         )}
 
         {/* Newspaper Comic Page Wrapper */}
-        <section className="comic-panel bg-[#FAF7F0] p-4 sm:p-6">
-          <div className="flex items-center justify-between border-b-2 border-[#1A1917] pb-2 mb-5">
+        <section className="comic-panel bg-[#FAF7F0] p-4 sm:p-6 relative overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1A1917] pb-2 mb-5">
             <span className="font-hand text-2xl text-[#D93829]">
               Our Favourite Memories — Sunday Strip
             </span>
@@ -280,8 +314,11 @@ export function FriendshipComicScene({
               <button
                 key={panel.id}
                 type="button"
-                onClick={() => setExpandedPanel(panel)}
-                className={`group text-left bg-white border-2 border-[#1A1917] p-3 flex flex-col justify-between gap-2.5 shadow-[3px_3px_0px_#1A1917] hover:shadow-[5px_5px_0px_#D93829] hover:-translate-y-0.5 transition-all cursor-pointer ${getSpanClass(
+                onClick={() => {
+                  playPaperRustle();
+                  setExpandedPanel(panel);
+                }}
+                className={`group text-left bg-white border-2 border-[#1A1917] p-3 flex flex-col justify-between gap-2.5 shadow-[3px_3px_0px_#1A1917] hover:shadow-[5px_5px_0px_#D93829] hover:-translate-y-1 transition-all duration-200 cursor-pointer ${getSpanClass(
                   idx
                 )}`}
               >
@@ -326,17 +363,29 @@ export function FriendshipComicScene({
               </button>
             ))}
           </div>
+
+          {/* Subtle bent torn-paper corner revealing Lost Panel #0 scratch card */}
+          <button
+            type="button"
+            onClick={() => onDiscoverSecret('secret_comic_zero')}
+            aria-label="Bent newspaper page corner"
+            style={{
+              clipPath: 'polygon(100% 0, 100% 100%, 0 100%)',
+            }}
+            className="absolute bottom-0 right-0 w-9 h-9 bg-[#E4DAC8] hover:bg-[#D4C5A9] border-t border-l border-[#1A1917]/35 shadow-[-2px_-2px_4px_rgba(26,25,23,0.12)] transition-all hover:w-12 hover:h-12 cursor-pointer z-20"
+          />
         </section>
 
         {/* Expanded Full-Size Comic Panel Modal */}
-        {expandedPanel && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={expandedPanel.caption}
-            className="fixed inset-0 z-50 bg-[#1A1917]/80 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
-            onClick={() => setExpandedPanel(null)}
-          >
+        {expandedPanel &&
+          createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={expandedPanel.caption}
+              className="fixed inset-0 z-[60] bg-[#1A1917]/80 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+              onClick={() => setExpandedPanel(null)}
+            >
             <div
               className="comic-panel bg-[#FAF7F0] max-w-3xl w-full p-5 sm:p-7 relative my-auto max-h-[92vh] overflow-y-auto animate-letter-unfold"
               onClick={(e) => e.stopPropagation()}
@@ -409,8 +458,9 @@ export function FriendshipComicScene({
                 </div>
               </div>
             </div>
-          </div>
-        )}
+            </div>,
+            document.body
+          )}
       </div>
     </main>
   );

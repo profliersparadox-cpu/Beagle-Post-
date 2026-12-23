@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, Pencil } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { COMIC_ASSETS, type PicnicObjectItem } from '../types';
+import { playPaperRustle } from '../utils/soundFx';
 import { ComicDaisy, WoodstockFlutter } from './PeanutsDrawings';
 
 interface PicnicSceneProps {
@@ -8,6 +9,7 @@ interface PicnicSceneProps {
   onUpdateItem: (updated: PicnicObjectItem) => void;
   canWrite: boolean;
   onBack: () => void;
+  onDiscoverSecret: (id: string) => void;
 }
 
 export function PicnicScene({
@@ -15,6 +17,7 @@ export function PicnicScene({
   onUpdateItem,
   canWrite,
   onBack,
+  onDiscoverSecret,
 }: PicnicSceneProps) {
   const [selectedId, setSelectedId] = useState<string>(items[0]?.id ?? 'pic_basket');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -77,6 +80,17 @@ export function PicnicScene({
               {/* Swaying daisies */}
               <ComicDaisy className="hidden sm:block absolute bottom-2 left-3 w-8 h-10 animate-flower-sway pointer-events-none" />
 
+              {/* Concealed folded dog-ear corner tucked in lower-right edge */}
+              <button
+                type="button"
+                onClick={() => onDiscoverSecret('secret_picnic_treaty')}
+                aria-label="Folded corner under the picnic blanket"
+                style={{
+                  clipPath: 'polygon(100% 0, 100% 100%, 0 100%)',
+                }}
+                className="absolute bottom-0 right-0 w-9 h-9 bg-[#D93829]/45 hover:bg-[#D93829]/90 border-t border-l border-[#1A1917]/40 transition-all hover:w-11 hover:h-11 cursor-pointer z-20"
+              />
+
               {items.map((item) => {
                 const active = item.id === activeItem?.id;
                 return (
@@ -84,6 +98,7 @@ export function PicnicScene({
                     key={item.id}
                     type="button"
                     onClick={() => {
+                      playPaperRustle();
                       setSelectedId(item.id);
                       setEditingId(null);
                     }}
@@ -109,6 +124,7 @@ export function PicnicScene({
                   key={item.id}
                   type="button"
                   onClick={() => {
+                    playPaperRustle();
                     setSelectedId(item.id);
                     setEditingId(null);
                   }}

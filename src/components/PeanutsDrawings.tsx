@@ -95,12 +95,26 @@ export function ComicDaisy({ className = '' }: { className?: string }) {
 export function ComicEnvelopeArt({
   label,
   isOpen = false,
+  dayLabel,
+  sealColor = '#D93829',
+  isToday = false,
+  isFuture = false,
+  wasOpened = false,
 }: {
   label: string;
   isOpen?: boolean;
+  dayLabel?: string;
+  sealColor?: string;
+  isToday?: boolean;
+  isFuture?: boolean;
+  wasOpened?: boolean;
 }) {
   return (
-    <div className="relative bg-[#FAF7F0] border-2 border-[#1A1917] shadow-[4px_4px_0px_#1A1917] p-5 pt-8 flex flex-col justify-between min-h-[172px] overflow-hidden transition-transform duration-150 group-hover:-translate-y-1">
+    <div
+      className={`relative bg-[#FAF7F0] border-2 border-[#1A1917] shadow-[4px_4px_0px_#1A1917] group-hover:shadow-[6px_6px_0px_#1A1917] p-5 pt-8 flex flex-col justify-between min-h-[182px] overflow-hidden transition-all duration-200 group-hover:-translate-y-1.5 group-hover:rotate-[-0.6deg] ${
+        isToday ? 'ring-2 ring-[#D93829]/70 ring-offset-2 ring-offset-[#FAF7F0] animate-envelope-peek' : ''
+      } ${isFuture ? 'bg-[#F5EFE3]' : ''}`}
+    >
       {/* Inner rising cream paper peek on hover or open */}
       <div
         aria-hidden="true"
@@ -122,35 +136,77 @@ export function ComicEnvelopeArt({
       >
         <path
           d="M2 2L120 56L238 2"
-          fill="#F2ECE1"
+          fill={isFuture ? '#ECE3D2' : '#F2ECE1'}
           stroke="#1A1917"
           strokeWidth="2.5"
           strokeLinejoin="round"
         />
       </svg>
 
-      {/* Wax seal / stamp */}
-      <div className="flex items-start justify-between relative z-20 mb-3">
-        <span
-          className={`w-7 h-7 rounded-full bg-[#D93829] border-2 border-[#1A1917] flex items-center justify-center text-[11px] font-hand text-white transition-transform duration-200 ${
-            isOpen ? 'scale-75 opacity-40' : 'group-hover:scale-110'
-          }`}
-        >
-          ♥
-        </span>
-        <div className="w-10 h-11 border-[1.5px] border-[#1A1917] bg-white flex flex-col items-center justify-center p-1">
-          <span className="text-[9px] font-mono uppercase tracking-tight text-[#D93829]">
-            AIR
+      {/* Wax seal / date stamp */}
+      <div className="flex items-start justify-between relative z-20 mb-3 gap-2">
+        <div className="flex items-center gap-2">
+          <span
+            style={{ backgroundColor: sealColor }}
+            className={`w-8 h-8 rounded-full border-2 border-[#1A1917] flex items-center justify-center text-[11px] font-hand text-white transition-transform duration-200 shadow-[1.5px_1.5px_0px_#1A1917] ${
+              isOpen ? 'scale-75 opacity-40' : 'group-hover:scale-110 group-hover:rotate-6'
+            }`}
+          >
+            {isFuture ? '✦' : '♥'}
           </span>
-          <span className="text-[9px] font-mono text-[#1A1917]">MAIL</span>
+          {dayLabel && (
+            <span className="font-mono text-[11px] uppercase tracking-wider text-[#1A1917] leading-none">
+              {dayLabel}
+            </span>
+          )}
+        </div>
+
+        <div className="relative flex items-center gap-2">
+          {wasOpened && (
+            <span
+              aria-hidden="true"
+              className="font-mono text-[9px] uppercase tracking-wider text-[#2F6B3B] border border-[#2F6B3B]/70 px-1.5 py-0.5 -rotate-6 opacity-80"
+            >
+              Read
+            </span>
+          )}
+          <div className="w-10 h-11 border-[1.5px] border-[#1A1917] bg-white flex flex-col items-center justify-center p-1">
+            <span className="text-[9px] font-mono uppercase tracking-tight text-[#D93829]">
+              {dayLabel ? 'DEC' : 'AIR'}
+            </span>
+            <span className="text-[9px] font-mono text-[#1A1917] tabular-nums">
+              {dayLabel ? dayLabel.replace(/[^0-9]/g, '') : 'MAIL'}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Handwritten label */}
-      <div className="relative z-20 text-left">
+      {/* Subtle wavy postal cancellation lines */}
+      <svg
+        viewBox="0 0 120 14"
+        fill="none"
+        aria-hidden="true"
+        className="absolute right-2 top-11 w-20 h-3 opacity-20 pointer-events-none z-10"
+      >
+        <path d="M0 4 Q10 1 20 4 T40 4 T60 4 T80 4 T100 4 T120 4" stroke="#1A1917" strokeWidth="1.2" />
+        <path d="M0 10 Q10 7 20 10 T40 10 T60 10 T80 10 T100 10 T120 10" stroke="#1A1917" strokeWidth="1.2" />
+      </svg>
+
+      {/* Handwritten label + quiet status text */}
+      <div className="relative z-20 text-left flex flex-col gap-1">
         <p className="font-hand text-xl sm:text-2xl text-[#1A1917] leading-snug">
           {label}
         </p>
+        {isToday && (
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#D93829]">
+            Today’s letter · Ready to unseal
+          </span>
+        )}
+        {isFuture && !wasOpened && (
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[#5C5852]">
+            Sealed for {dayLabel} · Peek early?
+          </span>
+        )}
       </div>
     </div>
   );
@@ -158,8 +214,10 @@ export function ComicEnvelopeArt({
 
 export function EnvelopeOpeningStage({
   label,
+  sealColor = '#D93829',
 }: {
   label: string;
+  sealColor?: string;
 }) {
   return (
     <div
@@ -169,7 +227,10 @@ export function EnvelopeOpeningStage({
       <div className="relative w-72 sm:w-80 h-48 bg-[#FAF7F0] border-2 border-[#1A1917] shadow-[5px_5px_0px_#1A1917]">
         {/* Letter sliding upward out of envelope */}
         <div className="animate-letter-slide-up absolute inset-x-4 top-2 bottom-4 bg-white border-2 border-[#1A1917] p-4 flex flex-col gap-2 shadow-sm">
-          <div className="h-2.5 w-24 bg-[#D93829]/75 rounded-xs" />
+          <div
+            className="h-2.5 w-24 rounded-xs"
+            style={{ backgroundColor: sealColor, opacity: 0.85 }}
+          />
           <div className="h-2 w-full bg-[#1A1917]/15 rounded-xs mt-1" />
           <div className="h-2 w-5/6 bg-[#1A1917]/15 rounded-xs" />
           <div className="h-2 w-4/6 bg-[#1A1917]/15 rounded-xs" />
@@ -207,8 +268,11 @@ export function EnvelopeOpeningStage({
           />
         </svg>
 
-        {/* Red heart wax seal popping open */}
-        <span className="animate-seal-pop absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-[#D93829] border-2 border-[#1A1917] text-white font-hand text-sm flex items-center justify-center">
+        {/* Wax seal popping open */}
+        <span
+          style={{ backgroundColor: sealColor }}
+          className="animate-seal-pop absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full border-2 border-[#1A1917] text-white font-hand text-sm flex items-center justify-center shadow-[2px_2px_0px_#1A1917]"
+        >
           ♥
         </span>
 
