@@ -26,7 +26,7 @@ export const DEFAULT_WORLD_SETTINGS: WorldSettings = {
   musicUrl: '',
   finalLetterGreeting: 'Happy Birthday,',
   finalLetterBody:
-    'I wanted to make something quiet and thoughtful for you today—a little corner of the world where all the small things we laugh about, the memories we share, and the things I appreciate most about you can live together in one place.\n\nThank you for making ordinary days feel a little brighter just by being in them. I hope this year brings you plenty of reasons to smile like Snoopy before suppertime.',
+    "I wanted to make something quiet and thoughtful for you today, a little corner of the world where all the small things we laugh about, the memories we share, and the things I appreciate most about you can live together in one place. \n\nI love that there are so many things that immediately make me think of you. Songs, places, random objects, the most unnecessary references imaginable. Maybe because all I really want to do is think about you, so you have now become ingrained into my daily lifw (That means you're not allowed to leave me). And I hope you know that when I say you make my life brighter, I don't just mean in some grand, dramatic way. I mean in all the tiny, everyday ways that probably matter even more.\n\nI wanted this to be a little collection of those things. A place for the memories, the laughter, the ridiculousness, and all the things I adore about you. Something that feels a little like us, and hopefully makes you smile as much as you've made me smile.\n\nI hope this next year is absolutely wonderful to you. I hope you get to do all the things you've been dreaming about, find new things to fall in love with (like me), laugh until you can't breathe (with me), and have more happy little moments than you know what to do with ( with me preferably). I hope life surprises you in the nicest ways, and that you never forget just how loved and appreciated you are.\n\nAnd, of course, I hope there's plenty more time for us to make memories, collect inside jokes, annoy each other, and generally continue being our ridiculous selves.\n\nAnyway, I could probably go on forever, but I'll spare you the rest of my rambling for now.\n\nThank you for making ordinary days feel a little brighter just by being in them. I hope this year brings you plenty of reasons to smile like Snoopy before suppertime.",
   finalLetterClosing: "And that's another little chapter in our story.",
   finalLetterSignature: 'With all my love',
 };
@@ -253,7 +253,7 @@ export const DEFAULT_MAILBOX_LETTERS: MailboxLetterItem[] = [
     sealColor: '#2F6B3B',
     title: '18 days to go: Counting down to Dec 25',
     authorName: 'From The Beagle Post',
-    body: "Eighteen sleeps left until the biggest day on the entire Beagle Post calendar—your birthday on December 25th!\n\nSlow down, pour something warm, and enjoy the quiet magic of the countdown. The best envelope is waiting right at the end of the stack.",
+    body: "Eighteen sleeps left until the biggest day on the entire Beagle Post calendar.\n\nSlow down, pour something warm, and enjoy the quiet magic of the countdown. The best envelope is waiting right at the end of the stack.",
   },
   {
     id: 'dec_08',
@@ -271,7 +271,7 @@ export const DEFAULT_MAILBOX_LETTERS: MailboxLetterItem[] = [
     sealColor: '#C98A1C',
     title: '16 days to go: The night we launched',
     authorName: 'From Penguin',
-    body: "Do you remember opening this little world on 09/12/26? EHEHEHE.\n\nI still smile thinking about hiding notes in every corner for you to find. Fair warning: there are actual hidden secrets tucked all over town—go peek behind the daisies and floorboards!",
+    body: "Do you remember opening this little world on 09/12/26? \n\nI still smile thinking about hiding notes in every corner for you to find. Fair warning: there are actual hidden secrets tucked all over town—go peek behind the daisies and floorboards!",
   },
   {
     id: 'dec_10',
@@ -307,7 +307,7 @@ export const DEFAULT_MAILBOX_LETTERS: MailboxLetterItem[] = [
     sealColor: '#2F6B3B',
     title: '12 days to go: Comfort food treaty',
     authorName: 'From Yoshi',
-    body: "Officially declaring today a guilt-free snack day. Cali b, something sweet, anything warm and comforting—Woodstock stamped the requisition slip in triplicate, so it cannot be appealed.",
+    body: "Officially declaring today a guilt-free snack day. Something sweet, anything warm and comforting—Woodstock stamped the requisition slip in triplicate, so it cannot be appealed.",
   },
   {
     id: 'dec_14',
@@ -316,7 +316,7 @@ export const DEFAULT_MAILBOX_LETTERS: MailboxLetterItem[] = [
     sealColor: '#D93829',
     title: '11 days to go: Favourite chaos',
     authorName: 'From Penguin',
-    body: "Still laughing at the fact that nobody from the outside would understand half the sentences we say to each other—and I wouldn't trade our bizarre little language for anything on earth.",
+    body: "Still grinning at the fact that nobody from the outside would understand half of what we say to each other—and I wouldn't trade our bizarre little language for anything on earth.",
   },
   {
     id: 'dec_15',
@@ -361,7 +361,7 @@ export const DEFAULT_MAILBOX_LETTERS: MailboxLetterItem[] = [
     sealColor: '#D93829',
     title: '6 days to go: Official hug voucher',
     authorName: 'From Penguin',
-    body: "Redeemable immediately and forever:\n\n• One long, squeeze-too-tight bear hug\n• Full permission to pick the movie tonight (no sighing allowed)\n• Unlimited forehead kisses while we do absolutely nothing\n\nSnoopy tried to stamp this voucher twelve times, so you know it's legally binding.",
+    body: "Redeemable immediately and forever:\n\n• One long, squeeze-too-tight bear hug\n• Full permission to pick the movie tonight (I wont make you watch horror)\n• Unlimited kisses (of like biting uhm)  while we do absolutely nothing\n\nSnoopy tried to stamp this voucher twelve times, so you know it's legally binding.",
   },
   {
     id: 'dec_20',
@@ -605,6 +605,9 @@ export function getDefaultWorldData(): PeanutsWorldData {
 }
 
 export function loadWorldData(bookId: string): PeanutsWorldData {
+  if (bookId === 'local_birthday_gift') {
+    return getDefaultWorldData();
+  }
   try {
     const raw = window.localStorage.getItem(`peanuts_world_v1_${bookId}`);
     if (raw) {
@@ -617,6 +620,9 @@ export function loadWorldData(bookId: string): PeanutsWorldData {
 }
 
 export async function loadWorldDataBackup(bookId: string): Promise<PeanutsWorldData | null> {
+  if (bookId === 'local_birthday_gift') {
+    return getDefaultWorldData();
+  }
   try {
     const raw = window.localStorage.getItem(`peanuts_world_v1_${bookId}`);
     if (raw) {

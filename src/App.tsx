@@ -10,20 +10,17 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Download, Eye, FileEdit, Pencil } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AmbientOverlay } from './components/AmbientOverlay';
 import { CelebrationRoomScene } from './components/CelebrationRoomScene';
 import { ConfettiCanvas } from './components/ConfettiCanvas';
 import { DoghouseScene } from './components/DoghouseScene';
-import { EditionEditorModal } from './components/EditionEditorModal';
 import { FinalLetterScene } from './components/FinalLetterScene';
 import { FriendshipComicScene } from './components/FriendshipComicScene';
 import { LightboxModal } from './components/LightboxModal';
 import { MailboxScene } from './components/MailboxScene';
 import { MusicCornerScene } from './components/MusicCornerScene';
 import { NeighbourhoodMap } from './components/NeighbourhoodMap';
-import { NoteComposerModal } from './components/NoteComposerModal';
 import { OpeningScene } from './components/OpeningScene';
 import { OurStoryScene } from './components/OurStoryScene';
 import { PicnicScene } from './components/PicnicScene';
@@ -44,12 +41,8 @@ import {
   type BirthdayBook,
   type BirthdayNote,
   type DoghouseKeepsakeItem,
-  type DraftAttachment,
-  type EditionTheme,
   type MailboxLetterItem,
   type NoteAttachment,
-  type NoteCategory,
-  type NoteStamp,
   type PicnicObjectItem,
   type SceneId,
   type StoryEventItem,
@@ -74,7 +67,6 @@ import {
   DEFAULT_BOOK,
   DEFAULT_NOTES,
   loadLocalKeepsake,
-  saveLocalKeepsake,
 } from './utils/localStore';
 import {
   loadWorldData,
@@ -84,20 +76,10 @@ import {
 } from './utils/peanutsWorldStore';
 import { playSecretChime } from './utils/soundFx';
 
-const EDITOR_MODE_KEY = 'beagle_post_editor_mode_v1';
-
 function parseGiftHash(): string | null {
   const hash = window.location.hash || '';
   const match = hash.match(/^#gift=([a-zA-Z0-9_-]+)$/);
   return match ? match[1] : null;
-}
-
-function loadInitialEditorMode(): boolean {
-  try {
-    return window.localStorage.getItem(EDITOR_MODE_KEY) === 'true';
-  } catch {
-    return false;
-  }
 }
 
 export default function App() {
@@ -144,24 +126,6 @@ export default function App() {
   const [activeTidbitIsNew, setActiveTidbitIsNew] = useState(false);
   const [pendingGrandReward, setPendingGrandReward] = useState(false);
   const [riddleLedgerOpen, setRiddleLedgerOpen] = useState(false);
-
-  // Restored Editor Mode & local editing modal state
-  const [editorMode, setEditorMode] = useState<boolean>(() =>
-    loadInitialEditorMode()
-  );
-  const [editionEditorOpen, setEditionEditorOpen] = useState(false);
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [composerDefaults, setComposerDefaults] = useState<{
-    category: NoteCategory;
-    stamp: NoteStamp;
-    giftLabel: string | null;
-  }>({
-    category: 'letter',
-    stamp: 'typewriter',
-    giftLabel: null,
-  });
-  const [editingNote, setEditingNote] = useState<BirthdayNote | null>(null);
-  const [exportNotice, setExportNotice] = useState(false);
 
   const triggerCelebrate = useCallback(() => {
     setConfettiBurstKey((k) => k + 1);
@@ -423,21 +387,9 @@ export default function App() {
   const notes = isCloudMode ? cloudNotes : localNotes;
   const attachmentsByNote = isCloudMode ? cloudAttachments : localAttachments;
 
-  const canWrite = !giftBookId && editorMode;
+  const canWrite = false;
   const honoreeName = activeBook?.honoreeName ?? 'You';
   const defaultAuthorName = user?.displayName || 'From Me';
-
-  const handleToggleEditorMode = useCallback(() => {
-    setEditorMode((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(EDITOR_MODE_KEY, String(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  }, []);
 
   const handleUpdateWorldData = useCallback(
     (updater: (prev: PeanutsWorldData) => PeanutsWorldData) => {
@@ -526,180 +478,9 @@ export default function App() {
     [handleUpdateWorldData]
   );
 
-  const handleOpenComposer = useCallback(
-    (defaults: {
-      category: NoteCategory;
-      stamp: NoteStamp;
-      giftLabel: string;
-    }) => {
-      setEditingNote(null);
-      setComposerDefaults({
-        category: defaults.category,
-        stamp: defaults.stamp,
-        giftLabel: defaults.giftLabel,
-      });
-      setComposerOpen(true);
-    },
-    []
-  );
-
-  const handleEditNote = useCallback((note: BirthdayNote) => {
-    setEditingNote(note);
-    setComposerDefaults({
-      category: note.category,
-      stamp: note.stamp,
-      giftLabel: null,
-    });
-    setComposerOpen(true);
-  }, []);
-
-  const handleSaveNote = useCallback(
-    async (payload: {
-      noteId?: string;
-      authorName: string;
-      title: string;
-      body: string;
-      category: NoteCategory;
-      stamp: NoteStamp;
-      newAttachments: DraftAttachment[];
-      removedAttachmentIds: string[];
-    }) => {
-      const nowIso = new Date().toISOString();
-      const targetId =
-        payload.noteId ||
-        `note_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-
-      const createdAtts: NoteAttachment[] = payload.newAttachments.map((d) => ({
-        id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        bookId: localBook.id,
-        noteId: targetId,
-        authorId: 'local',
-        kind: d.kind,
-        name: d.name,
-        mimeType: d.mimeType,
-        sizeBytes: d.sizeBytes,
-        dataUrl: d.dataUrl,
-        externalUrl: d.externalUrl,
-        caption: d.caption,
-        createdAtIso: nowIso,
-      }));
-
-      const existingAtts = localAttachments[targetId] ?? [];
-      const keptAtts = existingAtts.filter(
-        (att) => !payload.removedAttachmentIds.includes(att.id)
-      );
-      const nextAttsForNote = [...keptAtts, ...createdAtts];
-      const nextAttachmentsByNote = {
-        ...localAttachments,
-        [targetId]: nextAttsForNote,
-      };
-
-      const existingNote = payload.noteId
-        ? localNotes.find((n) => n.id === payload.noteId)
-        : undefined;
-
-      const nextNote: BirthdayNote = existingNote
-        ? {
-            ...existingNote,
-            authorName: payload.authorName,
-            title: payload.title,
-            body: payload.body,
-            category: payload.category,
-            stamp: payload.stamp,
-            attachmentCount: nextAttsForNote.length,
-          }
-        : {
-            id: targetId,
-            bookId: localBook.id,
-            authorId: 'local',
-            authorName: payload.authorName,
-            title: payload.title,
-            body: payload.body,
-            category: payload.category,
-            stamp: payload.stamp,
-            isPinned: false,
-            attachmentCount: nextAttsForNote.length,
-            createdAtIso: nowIso,
-          };
-
-      const nextNotes = existingNote
-        ? localNotes.map((n) => (n.id === targetId ? nextNote : n))
-        : [nextNote, ...localNotes];
-
-      setLocalNotes(nextNotes);
-      setLocalAttachments(nextAttachmentsByNote);
-      await saveLocalKeepsake({
-        book: localBook,
-        notes: nextNotes,
-        attachmentsByNote: nextAttachmentsByNote,
-      });
-    },
-    [localAttachments, localBook, localNotes]
-  );
-
-  const handleDeleteNote = useCallback(
-    (note: BirthdayNote) => {
-      const nextNotes = localNotes.filter((n) => n.id !== note.id);
-      const nextAttachments = { ...localAttachments };
-      delete nextAttachments[note.id];
-      setLocalNotes(nextNotes);
-      setLocalAttachments(nextAttachments);
-      void saveLocalKeepsake({
-        book: localBook,
-        notes: nextNotes,
-        attachmentsByNote: nextAttachments,
-      });
-    },
-    [localAttachments, localBook, localNotes]
-  );
-
-  const handleSaveEdition = useCallback(
-    async (values: {
-      honoreeName: string;
-      headline: string;
-      subheadline: string;
-      birthdayDate: string;
-      editionTheme: EditionTheme;
-    }) => {
-      const nextBook: BirthdayBook = {
-        ...localBook,
-        ...values,
-      };
-      setLocalBook(nextBook);
-      await saveLocalKeepsake({
-        book: nextBook,
-        notes: localNotes,
-        attachmentsByNote: localAttachments,
-      });
-    },
-    [localAttachments, localBook, localNotes]
-  );
-
-  const handleExportBackup = useCallback(() => {
-    try {
-      const payload = {
-        book: localBook,
-        notes: localNotes,
-        attachmentsByNote: localAttachments,
-        worldData,
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], {
-        type: 'application/json',
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'beagle-post-keepsake.json';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      setExportNotice(true);
-      window.setTimeout(() => setExportNotice(false), 2200);
-    } catch {
-      // ignore export errors
-    }
-  }, [localAttachments, localBook, localNotes, worldData]);
+  const handleNoopComposer = useCallback(() => {}, []);
+  const handleNoopNote = useCallback((_note: BirthdayNote) => {}, []);
+  const handleNoopSaveNote = useCallback(async () => {}, []);
 
   return (
     <div className="min-h-screen text-[#1A1917] relative">
@@ -760,11 +541,11 @@ export default function App() {
           attachmentsByNote={attachmentsByNote}
           canWrite={canWrite}
           onBack={() => handleSelectScene('neighbourhood')}
-          onOpenComposer={handleOpenComposer}
-          onEditNote={handleEditNote}
-          onDeleteNote={handleDeleteNote}
+          onOpenComposer={handleNoopComposer}
+          onEditNote={handleNoopNote}
+          onDeleteNote={handleNoopNote}
           onOpenLightbox={(att) => setLightboxAttachment(att)}
-          onSaveNote={handleSaveNote}
+          onSaveNote={handleNoopSaveNote}
           onDiscoverSecret={handleDiscoverSecret}
         />
       ) : scene === 'mailbox' ? (
@@ -776,8 +557,8 @@ export default function App() {
           attachmentsByNote={attachmentsByNote}
           canWrite={canWrite}
           onBack={() => handleSelectScene('neighbourhood')}
-          onEditNote={handleEditNote}
-          onDeleteNote={handleDeleteNote}
+          onEditNote={handleNoopNote}
+          onDeleteNote={handleNoopNote}
           onOpenLightbox={(att) => setLightboxAttachment(att)}
           openedMailIds={openedMailIds}
           onMarkMailOpened={handleMarkMailOpened}
@@ -817,10 +598,10 @@ export default function App() {
           attachmentsByNote={attachmentsByNote}
           canWrite={canWrite}
           onBack={() => handleSelectScene('neighbourhood')}
-          onOpenComposer={handleOpenComposer}
-          onEditNote={handleEditNote}
-          onDeleteNote={handleDeleteNote}
-          onSaveNote={handleSaveNote}
+          onOpenComposer={handleNoopComposer}
+          onEditNote={handleNoopNote}
+          onDeleteNote={handleNoopNote}
+          onSaveNote={handleNoopSaveNote}
           onDiscoverSecret={handleDiscoverSecret}
         />
       ) : scene === 'picnic' ? (
@@ -838,8 +619,8 @@ export default function App() {
           notes={notes}
           canWrite={canWrite}
           onBack={() => handleSelectScene('neighbourhood')}
-          onEditNote={handleEditNote}
-          onDeleteNote={handleDeleteNote}
+          onEditNote={handleNoopNote}
+          onDeleteNote={handleNoopNote}
           onDiscoverSecret={handleDiscoverSecret}
           onCelebrate={triggerCelebrate}
         />
@@ -892,78 +673,6 @@ export default function App() {
         isNew={activeTidbitIsNew}
         onClose={handleCloseTidbit}
       />
-
-      <NoteComposerModal
-        isOpen={composerOpen}
-        bookId={effectiveBookId}
-        defaultAuthorName={defaultAuthorName}
-        defaultCategory={composerDefaults.category}
-        defaultStamp={composerDefaults.stamp}
-        giftContextLabel={composerDefaults.giftLabel}
-        editingNote={editingNote}
-        existingAttachments={
-          editingNote ? attachmentsByNote[editingNote.id] ?? [] : []
-        }
-        onClose={() => {
-          setComposerOpen(false);
-          setEditingNote(null);
-        }}
-        onSave={handleSaveNote}
-      />
-
-      <EditionEditorModal
-        isOpen={editionEditorOpen}
-        mode="edit"
-        initialBook={localBook}
-        onClose={() => setEditionEditorOpen(false)}
-        onSubmit={handleSaveEdition}
-      />
-
-      {/* Restored Corner Editor Mode Toolbar (hidden on shared #gift=... links) */}
-      {!giftBookId && (
-        <div
-          aria-label="Keepsake Editor Controls"
-          className="fixed bottom-4 right-4 z-50 flex flex-wrap items-center justify-end gap-2"
-        >
-          {editorMode ? (
-            <div className="flex flex-wrap items-center gap-1.5 bg-[#FAF7F0] border-2 border-[#1A1917] shadow-[3px_3px_0px_#1A1917] p-1.5">
-              <button
-                type="button"
-                onClick={() => setEditionEditorOpen(true)}
-                className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-[#1A1917] hover:bg-[#FFF8DF] inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <FileEdit className="w-3.5 h-3.5" />
-                <span>Front Page</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleExportBackup}
-                className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-[#1A1917] hover:bg-[#FFF8DF] inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{exportNotice ? 'Saved!' : 'Export JSON'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleToggleEditorMode}
-                className="px-3 py-1.5 text-xs font-semibold bg-[#D93829] text-white border border-[#1A1917] hover:bg-[#b92e21] inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>Done Editing</span>
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleToggleEditorMode}
-              className="px-3.5 py-2 text-xs font-semibold bg-[#FAF7F0]/95 hover:bg-white border-2 border-[#1A1917] shadow-[3px_3px_0px_#1A1917] inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Pencil className="w-3.5 h-3.5 text-[#D93829]" />
-              <span>Edit Keepsake</span>
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 }

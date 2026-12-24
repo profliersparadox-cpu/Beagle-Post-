@@ -426,10 +426,8 @@ export function MusicCornerScene({
                   <div className="bg-[#FAF7F0] border-[1.5px] border-[#1A1917] rounded-2xl px-4 py-2.5 flex-1">
                     <p className="font-hand text-lg text-[#1A1917] leading-snug">
                       {dancing
-                        ? customEmbed || hasDirectAudio
-                          ? 'Look at those happy feet go!'
-                          : 'Snoopy is dancing! Add your favorite song link anytime.'
-                        : 'Drop the needle to dance, or link your own song in Choose Song.'}
+                        ? 'Look at those happy feet go!'
+                        : 'Drop the needle on the record player to watch Snoopy dance!'}
                     </p>
                   </div>
                 </div>

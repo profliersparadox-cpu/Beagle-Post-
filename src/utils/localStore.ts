@@ -54,42 +54,11 @@ function openLocalDb(): Promise<IDBDatabase> {
 }
 
 export async function loadLocalKeepsake(): Promise<LocalKeepsakeState> {
-  try {
-    const db = await openLocalDb();
-    return await new Promise<LocalKeepsakeState>((resolve) => {
-      const tx = db.transaction('state', 'readonly');
-      const store = tx.objectStore('state');
-      const req = store.get(STORE_KEY);
-      req.onsuccess = () => {
-        const val = req.result as LocalKeepsakeState | undefined;
-        if (val && val.book) {
-          resolve({
-            book: val.book,
-            notes: Array.isArray(val.notes) ? val.notes : DEFAULT_NOTES,
-            attachmentsByNote: val.attachmentsByNote || {},
-          });
-        } else {
-          resolve({
-            book: DEFAULT_BOOK,
-            notes: DEFAULT_NOTES,
-            attachmentsByNote: {},
-          });
-        }
-      };
-      req.onerror = () =>
-        resolve({
-          book: DEFAULT_BOOK,
-          notes: DEFAULT_NOTES,
-          attachmentsByNote: {},
-        });
-    });
-  } catch {
-    return {
-      book: DEFAULT_BOOK,
-      notes: DEFAULT_NOTES,
-      attachmentsByNote: {},
-    };
-  }
+  return {
+    book: DEFAULT_BOOK,
+    notes: DEFAULT_NOTES,
+    attachmentsByNote: {},
+  };
 }
 
 export async function saveLocalKeepsake(state: LocalKeepsakeState): Promise<void> {
