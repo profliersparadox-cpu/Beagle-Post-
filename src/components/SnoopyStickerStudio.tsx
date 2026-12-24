@@ -16,6 +16,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import snoopyFaceUrl from '../assets/images/snoopy_face_classic_1798126722086.jpg';
 
 export type StickerCategory = 'emoji' | 'puffy' | 'shapes';
 
@@ -117,8 +118,8 @@ const STICKER_MAP = new Map(STICKER_DEFS.map((s) => [s.id, s]));
 export const STICKERS_STORAGE_KEY = 'beagle_post_snoopy_stickers_v1';
 
 const DEFAULT_PLACED_STICKERS: PlacedSticker[] = [
-  { uid: 'starter_s1', stickerId: 'puffy-heart-pink', x: 52, y: 58, size: 40, rotation: -12 },
-  { uid: 'starter_s2', stickerId: 'star-gold', x: 43, y: 31, size: 34, rotation: 14 },
+  { uid: 'starter_s1', stickerId: 'puffy-heart-pink', x: 64, y: 66, size: 42, rotation: 10 },
+  { uid: 'starter_s2', stickerId: 'star-gold', x: 46, y: 31, size: 36, rotation: -12 },
 ];
 
 export function loadPlacedStickers(): PlacedSticker[] {
@@ -183,7 +184,10 @@ export function StickerArtwork({ id }: { id: string }) {
     <svg
       viewBox="0 0 64 64"
       className="w-full h-full select-none pointer-events-none overflow-visible"
-      style={{ filter: 'drop-shadow(0 3px 2.5px rgba(26,25,23,0.22))' }}
+      style={{
+        filter:
+          'drop-shadow(0 1px 0 rgba(255,255,255,0.65)) drop-shadow(0 4px 3.5px rgba(26,25,23,0.28))',
+      }}
     >
       <defs>
         <radialGradient id={`g_pink_${uid}`} cx="32%" cy="28%" r="72%">
@@ -541,162 +545,41 @@ export function StickerArtwork({ id }: { id: string }) {
   );
 }
 
-/** Big adorable close-up Snoopy face canvas SVG */
+/** Clean classic Peanuts Snoopy close-up watercolor portrait */
 export function SnoopyCloseUpFaceSvg({
   backdropId,
 }: {
   backdropId: string;
 }) {
   const bg = FACE_BACKDROPS.find((b) => b.id === backdropId) ?? FACE_BACKDROPS[0];
-  const patternId = useId().replace(/:/g, '');
 
   return (
-    <svg
-      viewBox="0 0 400 360"
-      className="w-full h-full select-none pointer-events-none"
+    <div
+      className="relative w-full h-full select-none pointer-events-none overflow-hidden"
+      style={{
+        backgroundColor: bg.bg,
+        boxShadow: `inset 0 0 0 10px ${bg.bg}`,
+      }}
       role="img"
-      aria-label="Close-up of Snoopy's smiling face ready for stickers"
+      aria-label="Hand-painted watercolor portrait of Snoopy smiling, ready for stickers"
     >
-      <defs>
-        <pattern
-          id={`dots_${patternId}`}
-          width="24"
-          height="24"
-          patternUnits="userSpaceOnUse"
-        >
-          <circle cx="6" cy="6" r="2.2" fill={bg.dot} opacity="0.65" />
-          <circle cx="18" cy="18" r="1.6" fill={bg.dot} opacity="0.5" />
-        </pattern>
-      </defs>
-
-      {/* Soft polka-dot craft paper background */}
-      <rect x="0" y="0" width="400" height="360" fill={bg.bg} />
-      <rect x="0" y="0" width="400" height="360" fill={`url(#dots_${patternId})`} />
-
-      {/* Gentle decorative vignette frame */}
-      <rect
-        x="14"
-        y="14"
-        width="372"
-        height="332"
-        rx="16"
-        fill="none"
-        stroke="#1A1917"
-        strokeWidth="1.5"
-        strokeDasharray="6 6"
-        opacity="0.18"
+      {/* Clean untouched classic Snoopy watercolor portrait */}
+      <img
+        src={snoopyFaceUrl}
+        alt="Classic hand-painted watercolor Snoopy portrait ready for stickers"
+        referrerPolicy="no-referrer"
+        className="w-full h-full object-cover object-center select-none pointer-events-none"
       />
-
-      {/* Neck & shoulders */}
-      <path
-        d="M126 360 C130 302 152 278 176 270 H226 C250 278 272 302 276 360 Z"
-        fill="#FFFDF7"
-        stroke="#1A1917"
-        strokeWidth="3.8"
-        strokeLinejoin="round"
+      {/* Colored craft-sheet frame border only — Snoopy himself stays 100% untouched & opaque */}
+      <div
+        className="absolute inset-0 pointer-events-none rounded-sm"
+        style={{
+          border: `10px solid ${bg.bg}`,
+          outline: `1.5px dashed ${bg.dot}`,
+          outlineOffset: '-14px',
+        }}
       />
-
-      {/* Red collar & gold tag */}
-      <path
-        d="M142 292 Q200 318 258 292 L262 312 Q200 338 138 312 Z"
-        fill="#D93829"
-        stroke="#1A1917"
-        strokeWidth="3.4"
-        strokeLinejoin="round"
-      />
-      <circle
-        cx="200"
-        cy="326"
-        r="11"
-        fill="#F4C430"
-        stroke="#1A1917"
-        strokeWidth="2.8"
-      />
-      <circle cx="197" cy="323" r="2.6" fill="#FFF7C7" />
-
-      {/* Back ear (right side subtle ear peeking slightly behind face) */}
-      <path
-        d="M276 116 C312 132 328 192 314 234 C306 254 282 246 280 212 C278 186 274 148 276 116 Z"
-        fill="#1A1917"
-      />
-
-      {/* Big adorable close-up Snoopy head (plenty of cheek, forehead & chin space for stickers!) */}
-      <path
-        d="M84 196
-           C76 102 132 42 206 48
-           C264 52 296 86 306 122
-           C338 132 356 164 342 198
-           C326 236 282 268 232 276
-           C164 286 92 262 84 196 Z"
-        fill="#FFFDF7"
-        stroke="#1A1917"
-        strokeWidth="4.2"
-        strokeLinejoin="round"
-      />
-
-      {/* Classic floppy velvety black ear on the left */}
-      <path
-        d="M112 102
-           C76 128 58 194 74 246
-           C84 274 118 276 128 242
-           C138 206 132 136 112 102 Z"
-        fill="#1A1917"
-      />
-      {/* Subtle sheen stroke on ear */}
-      <path
-        d="M92 152 C82 178 82 204 88 224"
-        fill="none"
-        stroke="#46433E"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        opacity="0.55"
-      />
-
-      {/* Sweet rosy cheek blush hints */}
-      <ellipse cx="164" cy="204" rx="18" ry="10" fill="#FFB8CE" opacity="0.45" />
-      <ellipse cx="268" cy="200" rx="15" ry="9" fill="#FFB8CE" opacity="0.45" />
-
-      {/* Expressive dark eyes + cute arched eyebrows */}
-      <ellipse cx="186" cy="146" rx="8.5" ry="13.5" fill="#1A1917" />
-      <ellipse cx="183.5" cy="141" rx="2.8" ry="4" fill="#FFFFFF" opacity="0.72" />
-      <ellipse cx="232" cy="144" rx="7.8" ry="12.5" fill="#1A1917" />
-      <ellipse cx="230" cy="139.5" rx="2.5" ry="3.5" fill="#FFFFFF" opacity="0.72" />
-
-      <path
-        d="M170 116 Q186 105 202 114"
-        fill="none"
-        stroke="#1A1917"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M218 115 Q232 106 245 114"
-        fill="none"
-        stroke="#1A1917"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-
-      {/* Glossy round button nose */}
-      <ellipse cx="326" cy="160" rx="23" ry="18" fill="#1A1917" />
-      <ellipse cx="318" cy="153" rx="6.5" ry="4.2" fill="#FFFFFF" opacity="0.75" />
-
-      {/* Big happy Snoopy smile */}
-      <path
-        d="M196 226 Q244 256 298 220"
-        fill="none"
-        stroke="#1A1917"
-        strokeWidth="3.8"
-        strokeLinecap="round"
-      />
-      <path
-        d="M190 220 Q196 226 192 234"
-        fill="none"
-        stroke="#1A1917"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-      />
-    </svg>
+    </div>
   );
 }
 
@@ -971,7 +854,7 @@ export function SnoopyStickerStudio({
         <div
           ref={canvasRef}
           onPointerDown={() => setSelectedUid(null)}
-          className={`aspect-[10/9] w-full border-2 overflow-hidden relative touch-none select-none transition-all ${
+          className={`aspect-[4/3] w-full border-2 overflow-hidden relative touch-none select-none transition-all ${
             activeDrag && overCanvas
               ? 'border-[#D93829] ring-4 ring-[#F4C430]/75'
               : activeDrag && activeDrag.source === 'placed' && !overCanvas
@@ -1198,7 +1081,7 @@ export function SnoopyStickerStudio({
                 key={def.id}
                 type="button"
                 onPointerDown={(e) => startTrayDrag(e, def)}
-                className="touch-none aspect-square bg-white border-2 border-[#1A1917] shadow-[2px_2px_0px_#1A1917] p-2 flex flex-col items-center justify-center gap-1 cursor-grab active:cursor-grabbing select-none hover:-translate-y-0.5 hover:bg-[#FFFDF5] transition-transform"
+                className="touch-none aspect-square bg-[radial-gradient(circle_at_30%_25%,#FFFFFF,#FAF4E8)] border-2 border-[#1A1917] shadow-[2px_2px_0px_#1A1917] p-2 flex flex-col items-center justify-center gap-1 cursor-grab active:cursor-grabbing select-none hover:-translate-y-0.5 hover:-rotate-1 transition-transform"
               >
                 <div className="w-12 h-12 flex items-center justify-center text-[13px]">
                   <StickerArtwork id={def.id} />
